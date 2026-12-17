@@ -1,20 +1,28 @@
-#' Figure S7 — External corroboration of model trajectories
+#' Figure S6 (BMC numbering; S7 in earlier drafts): external corroboration of
+#' model trajectories
 #'
-#' Regenerates Supplementary Figure S7 from the QSP model. Four panels overlay
-#' representative single-patient model time-courses with independent published
-#' reference values that were NOT used in calibration (external consistency
-#' checks, not formal predictive validation; cf. Supplementary Table S4):
+#' Regenerates the external-corroboration figure from the QSP model. Four
+#' panels overlay representative single-patient model time-courses with
+#' independent published reference values that were NOT used in calibration
+#' (external consistency checks, not formal predictive validation; cf.
+#' Supplementary Table S3):
 #'
 #'   (a) Placebo viral load with the reported viraemic window shaded
 #'      (PUUV RNA ~first 9 d, Pettersson 2014; DOBV peak ~1e7 copies/mL,
 #'      viraemia ~16-30 d, Korva 2013).
-#'   (b) Virus / IgM / IgG (each scaled to its own maximum) — viral decline as
+#'   (b) Virus / IgM / IgG (each scaled to its own maximum): viral decline as
 #'      antibody rises (Evander 2007).
-#'   (c) Placebo platelets with the reported 2nd-week nadir ~40,000/uL marked
-#'      (dashed line + shaded window, Rasche 2004).
-#'   (d) Placebo vs favipiravir (day-1 start) viral load — early suppression and
-#'      later rebound (Safronetz 2013; lethal ANDV hamster model showed a
-#'      survival benefit only when favipiravir began before viraemia onset).
+#'   (c) Placebo platelets with the reported nadir marked (Rasche 2004): a
+#'      median of 4 days after symptom onset, range 1 to 6 (dotted line and
+#'      shaded window), and a median lowest count of 34 x 10^9/l in the
+#'      patients with severe renal failure (dashed line). Corrected 2026-12-08:
+#'      earlier versions shaded days 7 to 14 and drew the line at 40,000/uL,
+#'      which is the model's own nadir, not Rasche's. The model's nadir falls
+#'      later than the reported range, and the panel now shows that.
+#'   (d) Placebo vs favipiravir (day-1 start) viral load: early suppression and
+#'      later rebound (Safronetz 2013; in the lethal ANDV hamster model oral
+#'      favipiravir improved survival and remained protective when begun
+#'      before viraemia onset).
 #'
 #' Independent values are shown as annotated reference ranges, not digitized
 #' curves; arbitrary-unit compartments are compared on timing and shape only.
@@ -42,12 +50,15 @@ source("R/simulate_trial.R")
 source("R/analysis.R")
 source("R/reference_numbers.R")
 
+# The BMC Medicine package is the live submission, so its reference list sets
+# the numbers. (The function's default still points at the Royal source.)
 REF <- reference_numbers(list(
   korva      = c("Korva", "2013"),
   pettersson = c("Pettersson", "2014"),
   evander    = c("Evander", "2007"),
   rasche     = c("Rasche", "2004"),
-  safronetz  = c("Safronetz", "2013")))
+  safronetz  = c("Safronetz", "2013")),
+  path = file.path("manuscript", "BMC", "_src", "manuscript.md.in"))
 cat("citation numbers read from the manuscript:",
     paste(sprintf("%s [%d]", names(REF), REF), collapse = ", "), "\n")
 
@@ -124,24 +135,30 @@ p_b <- ggplot(pb_long, aes(time, rel, colour = series)) +
     title    = "(b)  Virus vs antibody (placebo, model)",
     subtitle = paste0(
       "Independent: viraemia falls as IgM/IgG rise; fatal case = sustained\n",
-      sprintf("high virus + absent antibody (Evander 2007 [%d])",
+      sprintf("high virus with low IgM and no IgG (Evander 2007 [%d])",
               REF[["evander"]]))
   ) +
   theme_s7(legend = "top")
 
-# --- Panel C: placebo platelets, 2nd-week nadir marked ----------------------
+# --- Panel C: placebo platelets, reported nadir timing and depth marked ------
+# Rasche 2004 reports the platelet nadir a median of 4 days (range 1 to 6)
+# after symptom onset, and a median lowest count of 34 (range 18 to 122)
+# x 10^9/l in the seven patients with severe renal failure (Table 1 there).
 p_c <- ggplot(pl, aes(time, PLT)) +
-  annotate("rect", xmin = 7, xmax = 14, ymin = -Inf, ymax = Inf,
+  annotate("rect", xmin = 1, xmax = 6, ymin = -Inf, ymax = Inf,
            fill = col_window, alpha = 0.35) +
-  geom_hline(yintercept = 40000, linetype = "dashed",
+  geom_vline(xintercept = 4, linetype = "dotted",
+             colour = col_nadir, linewidth = 0.9) +
+  geom_hline(yintercept = 34000, linetype = "dashed",
              colour = col_nadir, linewidth = 0.9) +
   geom_line(colour = col_placebo, linewidth = 1.1) +
   scale_y_continuous(labels = scales::label_comma()) +
   labs(
     x = "Days post-symptom onset", y = "Platelets (/uL)",
     title    = "(c)  Platelets (placebo, model)",
-    subtitle = sprintf(paste("Independent: nadir ~40,000/uL in 2nd week",
-                             "(dashed line / shaded; Rasche 2004 [%d])"),
+    subtitle = sprintf(paste0("Independent: nadir at median day 4, range 1-6 (dotted / shaded);\n",
+                              "lowest count median 34,000/uL in severe renal failure ",
+                              "(dashed; Rasche 2004 [%d])"),
                        REF[["rasche"]])
   ) +
   theme_s7()
@@ -162,8 +179,8 @@ p_d <- ggplot(pd_df, aes(time, pmax(V, 1), colour = arm)) +
     x = "Days post-symptom onset", y = "Viral RNA (copies/mL)",
     title    = "(d)  Favipiravir antiviral effect (model)",
     subtitle = paste0(
-      "Independent: hamster ANDV - oral favipiravir improved survival only if\n",
-      sprintf("begun before viraemia onset (Safronetz 2013 [%d])",
+      "Independent: hamster ANDV, oral favipiravir improved survival and\n",
+      sprintf("remained protective when begun before viraemia (Safronetz 2013 [%d])",
               REF[["safronetz"]]))
   ) +
   theme_s7(legend = "top")

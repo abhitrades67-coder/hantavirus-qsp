@@ -146,6 +146,21 @@ ep_std <- extract_endpoints_from_simulation(sim_std, pars, syndrome = "HFRS")
 pk <- extract_peak_biomarkers(sim_std)
 # Target-cell limitation: at the viral peak, production p*I balances clearance
 # c*V, so V should equal p*I/c there. Report the gap between the two.
+#
+# This must be evaluated on the INFECTION clock. Since symptom_onset_day became
+# 10 on 2026-12-17 the viral peak falls before t = 0 of the therapeutic
+# simulation, so max() over sim_std returns the value at the left edge of the
+# window rather than the peak, and the identity does not hold there. The
+# post-onset figures are kept as well, because the article reports the viraemia
+# the patient presents with alongside the peak they have already passed.
+inf <- as.data.frame(deSolve::lsoda(
+  y = build_initial_state(pars), times = seq(0, 42, by = 0.05),
+  func = hantavirus_qsp_ode, parms = pars,
+  atol = 1e-10, rtol = 1e-8, maxsteps = 5e4))
+ji <- which.max(inf$V)
+quasi_inf <- pars$p * inf$I[ji] / pars$c
+gap_inf <- 100 * abs(inf$V[ji] - quasi_inf) / quasi_inf
+
 j <- which.max(sim_std$V)
 quasi <- pars$p * sim_std$I[j] / pars$c
 gap <- 100 * abs(sim_std$V[j] - quasi) / quasi
@@ -159,10 +174,14 @@ if (is.null(sim_rbv)) stop("day-1 ribavirin simulation failed")
 
 desc <- data.frame(
   quantity = c("V_peak", "t_V_peak", "I_peak", "V_peak_vs_pI_over_c_pct",
+               "V_peak_inf", "t_V_peak_inf", "t_V_peak_rel_onset", "I_peak_inf",
+               "V_peak_inf_vs_pI_over_c_pct", "V_at_onset",
                "P_peak", "t_P_peak", "K_peak", "t_K_peak", "L_peak",
                "PLT_nadir", "t_PLT_nadir", "mortality_pct", "dialysis_pct", "ecmo_pct",
                "Hgb_drop_ribavirin_day1", "C_RBV_peak_ribavirin_day1"),
   value = c(pk$V_peak, pk$time_V_peak, max(sim_std$I), gap,
+            inf$V[ji], inf$time[ji], inf$time[ji] - pars$symptom_onset_day,
+            max(inf$I), gap_inf, sim_std$V[1],
             pk$P_peak, sim_std$time[which.max(sim_std$P)],
             pk$K_peak, sim_std$time[which.max(sim_std$K)], pk$L_peak,
             pk$PLT_nadir, sim_std$time[which.min(sim_std$PLT)],
@@ -170,6 +189,26 @@ desc <- data.frame(
             100 * ep_std$dialysis_prob, 100 * ep_std$ecmo_prob,
             max(sim_rbv$Hgb_drop), max(sim_rbv$C_RBV)),
   stringsAsFactors = FALSE)
+
+# Supplementary table S3 compares the duration of viraemia against reported
+# detection windows. The virus is still present at the end of the 21-day
+# primary horizon, so the day it falls below the 10^4 copies/ml establishment
+# threshold has to be read off a longer run. Added 2026-12-08, when that row
+# was corrected: it had compared the day-3 viral *peak* against a reported
+# *detection window*, which are not the same observable.
+sim_long <- simulate_patient(pars, arm = "placebo", t_start = 0, t_end = 42,
+                             dt = 0.1)
+if (is.null(sim_long)) stop("42-day placebo simulation failed")
+after_peak <- sim_long$time > sim_long$time[which.max(sim_long$V)]
+below <- which(after_peak & sim_long$V < 1e4)
+desc <- rbind(desc, data.frame(
+  quantity = c("V_day21", "t_V_below_1e4", "t_CD8_E_peak", "t_IgG_peak"),
+  value = c(sim_long$V[which.min(abs(sim_long$time - 21))],
+            if (length(below)) sim_long$time[below[1]] else NA_real_,
+            sim_long$time[which.max(sim_long$CD8_E)],
+            sim_long$time[which.max(sim_long$IgG)]),
+  stringsAsFactors = FALSE))
+
 utils::write.csv(desc, "outputs/representative_placebo.csv", row.names = FALSE)
 cat("\nRepresentative placebo patient\n")
 for (i in seq_len(nrow(desc))) {

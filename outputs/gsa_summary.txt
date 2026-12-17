@@ -1,50 +1,51 @@
 GLOBAL SENSITIVITY ANALYSIS (LHS + PRCC)
-Date: 2026-09-24 | N=1000 | parameters=32
+Date: 2026-12-17 | N=1000 | parameters=32
 
 DESIGN CONDITIONING
   n_total (LHS designs):        1000
   n_valid (placebo sim solved): 1000
-  n_established (placebo mortality > 1e-04): 817 (81.7%)
-  excluded (never established): 183 (18.3%)
+  n_established (placebo mortality > 1e-04): 825 (82.5%)
+  excluded (never established): 175 (17.5%)
   NOTE: RRR is undefined when the infection never establishes, so ALL RRR
   statistics below are CONDITIONAL on establishment (n_established).
 
-Day-1 combination RRR [CONDITIONAL on establishment, n=817]: median=76.9%  IQR=[45.1, 97.2]%  (5th pct=21.2%)
-Placebo mortality [ALL designs, n=1000]: median=9.2%  IQR=[6.3, 10.8]%
-Placebo mortality [ESTABLISHING subset only, n=817]: median=9.8%  IQR=[8.2, 11.1]%
+Day-1 combination RRR [CONDITIONAL on establishment, n=825]: median=16.7%  IQR=[11.4, 26.0]%  (5th pct=6.8%)
+Placebo mortality [ALL designs, n=1000]: median=8.1%  IQR=[5.6, 9.6]%
+Placebo mortality [ESTABLISHING subset only, n=825]: median=8.7%  IQR=[7.3, 9.9]%
 
 Significance is based on Benjamini-Hochberg adjusted p-values (p_adj < 0.05),
 computed within each outcome. Drug parameters are excluded from the
 placebo-arm outcomes because they cannot act in the placebo arm.
 
 --- Top PRCC drivers: Placebo mortality ---
-  p              PRCC=+0.789  p_adj=3.38e-207 *
-  k_PV           PRCC=+0.594  p_adj=2.62e-93 *
-  c              PRCC=-0.569  p_adj=4.47e-84 *
-  k_KP           PRCC=+0.531  p_adj=2.1e-71 *
-  beta           PRCC=+0.438  p_adj=2.86e-46 *
-  d_P            PRCC=-0.408  p_adj=8.56e-40 *
-  d_K            PRCC=-0.404  p_adj=4.58e-39 *
-  delta_natural  PRCC=-0.175  p_adj=1.08e-07 *
+  p              PRCC=+0.770  p_adj=3.43e-191 *
+  k_PV           PRCC=+0.589  p_adj=2.19e-91 *
+  c              PRCC=-0.559  p_adj=2.32e-80 *
+  k_KP           PRCC=+0.525  p_adj=1.23e-69 *
+  d_P            PRCC=-0.417  p_adj=1.2e-41 *
+  d_K            PRCC=-0.406  p_adj=2.22e-39 *
+  beta           PRCC=+0.389  p_adj=3.98e-36 *
+  delta_natural  PRCC=-0.201  p_adj=7.24e-10 *
 
 --- Top PRCC drivers: Day-1 combination RRR ---
-  p              PRCC=-0.933  p_adj=0 *
-  beta           PRCC=-0.930  p_adj=0 *
-  c              PRCC=+0.695  p_adj=2.13e-113 *
-  k_PV           PRCC=-0.409  p_adj=3.32e-32 *
-  k_KP           PRCC=-0.329  p_adj=1.75e-20 *
-  EC50_FAV       PRCC=-0.104  p_adj=0.0185 *
-  d_K            PRCC=+0.096  p_adj=0.032 *
+  p              PRCC=-0.850  p_adj=1.84e-221 *
+  beta           PRCC=-0.724  p_adj=8.96e-129 *
+  k_PV           PRCC=-0.605  p_adj=2.34e-79 *
+  c              PRCC=+0.590  p_adj=1.09e-74 *
+  k_KP           PRCC=-0.503  p_adj=2.76e-51 *
+  d_K            PRCC=+0.366  p_adj=7.09e-26 *
+  d_P            PRCC=+0.224  p_adj=8.57e-10 *
+  delta_CD8      PRCC=-0.216  p_adj=3.27e-09 *
 
 --- Top PRCC drivers: Peak viral load (placebo) ---
-  p              PRCC=+0.941  p_adj=0 *
-  c              PRCC=-0.812  p_adj=5.08e-229 *
-  beta           PRCC=+0.385  p_adj=7.02e-35 *
-  delta_natural  PRCC=-0.168  p_adj=8e-07 *
+  p              PRCC=+0.897  p_adj=0 *
+  c              PRCC=-0.756  p_adj=2.29e-180 *
+  delta_natural  PRCC=-0.345  p_adj=7.78e-28 *
+  delta_CD8      PRCC=-0.122  p_adj=0.000825 *
 
 --- Top partial rank point-biserial drivers (BINARY outcome, NOT a PRCC on a continuous outcome): Infection establishment (binary) ---
-  beta           rho_pb=+0.551  p_adj=2.33e-77 *
-  p              rho_pb=+0.510  p_adj=1.01e-64 *
-  c              rho_pb=-0.318  p_adj=1.5e-23 *
-  k_LP           rho_pb=+0.109  p_adj=0.00407 *
+  beta           rho_pb=+0.547  p_adj=5.31e-76 *
+  p              rho_pb=+0.498  p_adj=3.35e-61 *
+  c              rho_pb=-0.314  p_adj=7e-23 *
+  k_LP           rho_pb=+0.116  p_adj=0.00165 *
 

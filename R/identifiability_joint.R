@@ -8,8 +8,9 @@
 #' mortality the calibration datum cannot reject, and report the spread of the
 #' predicted treatment effect across them.
 #'
-#' The criterion is the same in both cases. The datum is 7 deaths among 75
-#' placebo patients; a parameter set is kept when its predicted placebo
+#' The criterion is the same in both cases. The datum is 10 deaths among 117
+#' placebo patients (corrected 2026-12-09; see the header of
+#' R/identifiability_profile.R for the sources). A parameter set is kept when its predicted placebo
 #' mortality falls inside the exact binomial 95 per cent interval of that
 #' observation, which is the set of values a test on the datum cannot reject.
 #'
@@ -25,7 +26,9 @@ if (!file.exists(lhs_path)) {
 }
 lhs <- read.csv(lhs_path, stringsAsFactors = FALSE)
 
-ci <- binom.test(7, 75)$conf.int
+OBS_DEATHS <- 10
+OBS_N      <- 117
+ci <- binom.test(OBS_DEATHS, OBS_N)$conf.int
 lo <- 100 * ci[1]
 hi <- 100 * ci[2]
 
@@ -57,7 +60,8 @@ out <- data.frame(
 dir.create("outputs", showWarnings = FALSE)
 utils::write.csv(out, "outputs/identifiability_joint.csv", row.names = FALSE)
 
-cat(sprintf("\nExact binomial 95%% interval on 7/75: %.2f to %.2f per cent\n", lo, hi))
+cat(sprintf("\nExact binomial 95%% interval on %d/%d: %.2f to %.2f per cent\n",
+            OBS_DEATHS, OBS_N, lo, hi))
 cat(sprintf("  %d designs, %d establishing, %d consistent with the datum (%.1f%%)\n",
             nrow(lhs), nrow(est), nrow(keep), 100 * nrow(keep) / nrow(est)))
 cat(sprintf("  the datum rejects %d of the %d establishing designs\n",

@@ -106,6 +106,43 @@ def set_double_spacing(styles_xml):
     return styles_xml
 
 
+# One point, solid black, on every edge and between every row and column.
+# Pandoc's default reference document gives its Table style no borders at
+# all, so tables arrive as floating columns of text with nothing around them.
+BORDER = '<w:%s w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+TBL_BORDERS = ("<w:tblBorders>"
+               + "".join(BORDER % e for e in
+                         ("top", "left", "bottom", "right",
+                          "insideH", "insideV"))
+               + "</w:tblBorders>")
+# Pandoc sets top and bottom cell padding to zero, which sits the text hard
+# against the new rules; 40 twentieths of a point lifts it clear of both.
+PAD = 40
+
+
+def set_table_borders(styles_xml):
+    """Give the Table style a visible grid.
+
+    Order matters in OOXML: inside w:tblPr, w:tblBorders must follow w:tblInd
+    and precede w:tblCellMar, or Word rejects the file.
+    """
+    m = re.search(r'<w:style [^>]*w:styleId="Table".*?</w:style>', styles_xml,
+                  re.S)
+    if not m:
+        raise RuntimeError("no Table style in the reference document")
+    block = m.group(0)
+    if "<w:tblBorders>" in block:
+        return styles_xml
+    if "<w:tblCellMar>" not in block:
+        raise RuntimeError("Table style has no w:tblCellMar to anchor against")
+    patched = block.replace("<w:tblCellMar>",
+                            TBL_BORDERS + "<w:tblCellMar>", 1)
+    def pad(m):
+        return '<w:%s w:w="%d" w:type="dxa"/>' % (m.group(1), PAD)
+    patched = re.sub(r'<w:(top|bottom) w:w="0" w:type="dxa" ?/>', pad, patched)
+    return styles_xml.replace(block, patched, 1)
+
+
 def make_reference_docx(path):
     raw = pypandoc.get_pandoc_path()
     base = os.path.join(os.path.dirname(path), "_pandoc_default.docx")
@@ -128,8 +165,8 @@ def make_reference_docx(path):
         else:
             doc = doc.replace("</w:sectPr>", LN_NUM + "</w:sectPr>", 1)
     items["word/document.xml"] = doc.encode("utf-8")
-    items["word/styles.xml"] = set_double_spacing(
-        items["word/styles.xml"].decode("utf-8")).encode("utf-8")
+    styles = set_double_spacing(items["word/styles.xml"].decode("utf-8"))
+    items["word/styles.xml"] = set_table_borders(styles).encode("utf-8")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zout:
         for name, data in items.items():
             zout.writestr(name, data)
@@ -197,6 +234,59 @@ def clean_metadata(path, title, authors):
     os.replace(tmp, path)
 
 
+def rule_tables(path):
+    """Write the grid into every table directly, not just into the style.
+
+    Setting borders on the Table style alone is not enough: whether a reader
+    sees them then depends on the word processor resolving table-style
+    inheritance, and Word, its older versions and other viewers do not agree.
+    Direct table properties cannot be overridden, so the grid is written into
+    each w:tblPr as well.
+
+    Schema order inside w:tblPr puts w:tblBorders after w:tblW and w:tblInd
+    and before w:tblLayout, w:tblCellMar and w:tblLook, so the insert goes in
+    front of whichever of those three appears first.
+    """
+    AFTER = ("<w:tblLayout", "<w:tblCellMar", "<w:tblLook")
+    CELLMAR = ("<w:tblCellMar>"
+               + '<w:top w:w="%d" w:type="dxa"/>' % PAD
+               + '<w:left w:w="108" w:type="dxa"/>'
+               + '<w:bottom w:w="%d" w:type="dxa"/>' % PAD
+               + '<w:right w:w="108" w:type="dxa"/>'
+               + "</w:tblCellMar>")
+
+    with zipfile.ZipFile(path) as z:
+        items = [(i, z.read(i.filename)) for i in z.infolist()]
+    n = 0
+    out = []
+    for info, data in items:
+        if info.filename == "word/document.xml":
+            doc = data.decode("utf-8")
+
+            def fix(m):
+                global _n
+                block = m.group(0)
+                if "<w:tblBorders>" in block:
+                    return block
+                add = TBL_BORDERS
+                if "<w:tblCellMar>" not in block:
+                    add += CELLMAR
+                for tag in AFTER:
+                    if tag in block:
+                        return block.replace(tag, add + tag, 1)
+                return block.replace("</w:tblPr>", add + "</w:tblPr>", 1)
+
+            doc, n = re.subn(r"<w:tblPr>.*?</w:tblPr>", fix, doc, flags=re.S)
+            data = doc.encode("utf-8")
+        out.append((info, data))
+    tmp = path + ".tmp"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        for info, data in out:
+            z.writestr(info.filename, data)
+    os.replace(tmp, path)
+    return n
+
+
 def paper_title():
     """The title, taken from the manuscript itself rather than typed again."""
     path = os.path.join(HERE, "manuscript.md")
@@ -206,31 +296,14 @@ def paper_title():
     raise RuntimeError("no title heading in manuscript.md")
 
 
-def main():
-    TITLE = paper_title()
-    ref = make_reference_docx(os.path.join(HERE, "_reference_rsif.docx"))
-    print("reference document: double spacing, continuous line numbers")
+def copy_figures():
+    """Put the figures in place before the documents are built.
 
-    for src, dst, spaced in DOCS:
-        spath = os.path.join(HERE, src)
-        if not os.path.exists(spath):
-            print("  SKIP %-30s (no source)" % dst)
-            continue
-        text = strip_frontmatter(io.open(spath, encoding="utf-8").read())
-        args = ["--standalone"]
-        if spaced:
-            args += ["--reference-doc=" + ref]
-        out = os.path.join(PKG, dst)
-        pypandoc.convert_text(text, "docx", format="markdown",
-                              outputfile=out, extra_args=args)
-        clean_metadata(out, TITLE, AUTHORS)
-        print("  OK   %-30s %6.0f KB%s"
-              % (dst, os.path.getsize(out) / 1024,
-                 "  (double spaced, line numbered)" if spaced else ""))
-
+    The supplement embeds its own figures, so pandoc has to be able to find
+    them while it converts; copying afterwards would work only by accident,
+    off the previous build."""
     if not os.path.isdir(FIGDIR):
         os.makedirs(FIGDIR)
-    print("figures:")
     missing = []
     for name, src in sorted(FIGURES.items(), key=lambda kv: (len(kv[0]), kv[0])):
         if not os.path.exists(src):
@@ -240,6 +313,35 @@ def main():
         shutil.copy2(src, os.path.join(FIGDIR, name))
         print("  OK      %-14s <- %-46s %6.0f KB"
               % (name, os.path.relpath(src, REPO), os.path.getsize(src) / 1024))
+    return missing
+
+
+def main():
+    TITLE = paper_title()
+    ref = make_reference_docx(os.path.join(HERE, "_reference_rsif.docx"))
+    print("reference document: double spacing, line numbers, table borders")
+    print("figures:")
+    missing = copy_figures()
+
+    for src, dst, spaced in DOCS:
+        spath = os.path.join(HERE, src)
+        if not os.path.exists(spath):
+            print("  SKIP %-30s (no source)" % dst)
+            continue
+        text = strip_frontmatter(io.open(spath, encoding="utf-8").read())
+        args = ["--standalone", "--resource-path=" + FIGDIR]
+        if spaced:
+            args += ["--reference-doc=" + ref]
+        out = os.path.join(PKG, dst)
+        pypandoc.convert_text(text, "docx", format="markdown",
+                              outputfile=out, extra_args=args)
+        clean_metadata(out, TITLE, AUTHORS)
+        ruled = rule_tables(out)
+        note = "  (double spaced, line numbered)" if spaced else ""
+        if ruled:
+            note += "  %d table%s ruled" % (ruled, "" if ruled == 1 else "s")
+        print("  OK   %-30s %6.0f KB%s"
+              % (dst, os.path.getsize(out) / 1024, note))
 
     if missing:
         print("\n%d figure(s) missing; run the generating script before "

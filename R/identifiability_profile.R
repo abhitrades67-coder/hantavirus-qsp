@@ -8,7 +8,18 @@
 # data at face value, which parameters does a single mortality proportion
 # actually pin?
 #
-# The calibration datum is 7 deaths in 75 placebo patients (Huggins 1991).
+# The calibration datum is 10 deaths in 117 placebo patients (Huggins 1991).
+#
+# Corrected 2026-12-09. Every version before this used 7 deaths in 75, a figure
+# carried forward from the first draft with no source behind it. Four
+# independent accounts give the placebo arm as 10 of 117 (8.5%) and the
+# ribavirin arm as 3 of 125 or 126 (2.4%): Rusnak 2009 (Antiviral Res 81:68-76,
+# co-authored by the trial's first author), a published recollection of the
+# trial (PMC13681486), a 2022 PLOS NTD systematic review that extracted the
+# arm data (10.1371/journal.pntd.0010889, which reports 8.55%, matching 10/117
+# to three significant figures), and the trial's own abstract total of 242.
+# The larger n gives a NARROWER interval, so this is the more demanding test.
+#
 # Its exact binomial 95% interval is wide, so a range of parameter values is
 # statistically consistent with it. For each parameter this script walks a
 # grid, records the placebo mortality and the day-1 combination relative risk
@@ -44,8 +55,8 @@ dir.create("outputs", showWarnings = FALSE, recursive = TRUE)
 pars0 <- get_parameters()
 
 # The calibration datum and its exact binomial interval.
-OBS_DEATHS <- 7
-OBS_N      <- 75
+OBS_DEATHS <- 10
+OBS_N      <- 117
 ci  <- stats::binom.test(OBS_DEATHS, OBS_N)$conf.int
 CI_LO <- 100 * ci[1]
 CI_HI <- 100 * ci[2]
@@ -105,10 +116,10 @@ g <- ggplot(plotd, aes(x = multiplier, y = combo_RRR)) +
   scale_x_log10() +
   scale_colour_manual(values = c(`TRUE` = "#1f78b4", `FALSE` = "#bdbdbd"),
                       labels = c(`TRUE` = "yes", `FALSE` = "no"),
-                      name = "Consistent with 7/75") +
+                      name = sprintf("Consistent with %d/%d", OBS_DEATHS, OBS_N)) +
   scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 1),
                      labels = c(`TRUE` = "yes", `FALSE` = "no"),
-                     name = "Consistent with 7/75") +
+                     name = sprintf("Consistent with %d/%d", OBS_DEATHS, OBS_N)) +
   labs(x = "Parameter value, as a multiple of the calibrated value",
        y = "Day-1 combination relative risk reduction (%)",
        title = NULL) +

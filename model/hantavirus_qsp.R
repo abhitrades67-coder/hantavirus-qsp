@@ -211,7 +211,9 @@ hantavirus_qsp_ode <- function(t, y, pars) {
     # workaround: at n_mem_switch = 50 the switch differs from the step by less
     # than 1% of d_CD8_E outside CD8_E in [0.914, 1.094] (about +/-9% of the
     # threshold), and every calibrated endpoint moves by <1e-5 relative
-    # (placebo mortality 0.09583902 -> 0.09583895).
+    # (placebo mortality 0.09583902 -> 0.09583895, measured against the
+    # mortality weights in use before the 2026-12-09 recalibration; the
+    # relative size of the change does not depend on that scale).
     mem_frac_CD8    <- if (CD8_E > 0) 1 / (1 + CD8_E^(-n_mem_switch)) else 0
     CD8_E_decay_eff <- d_CD8_E * (0.1 + 0.9 * mem_frac_CD8)
     dCD8_E <- k_mat * CD8_N - CD8_E_decay_eff * CD8_E

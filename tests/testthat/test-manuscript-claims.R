@@ -1,4 +1,6 @@
-# Guards on the claims the Royal Society manuscript makes about mechanism.
+# Guards on the claims the manuscript makes about mechanism. These pin model
+# behaviour rather than wording; the text is checked separately, by
+# check_numbers.py in the live submission package, manuscript/BMC.
 #
 # test-regression.R pins the calibrated endpoints. This file pins the claims
 # that go beyond them: that the solver crosses the memory threshold, that the
@@ -73,13 +75,24 @@ test_that("prophylaxis on days 0-1 prevents establishment in every active arm", 
   })
 })
 
-test_that("the favipiravir day-1 penalty is a duration effect, not a timing one", {
-  # Under a fixed 15-day course, day 1 is worse than day 2 (the published
-  # "paradox"); with a course long enough to outlast the viral course, day 1 is
-  # better, as it is for every other regimen.
+test_that("the favipiravir start-day reversal is an artifact of the burn-in", {
+  # HISTORY. Up to 2026-12-17 this file asserted that a fixed 15-day
+  # favipiravir course starting on day 1 was WORSE than one starting on day 2
+  # ("the day-1 paradox"), and that the reversal disappeared once the course
+  # outlasted the viral course. That was reported as a course-duration
+  # mechanism. It is not a mechanism. It is a consequence of
+  # symptom_onset_day = 5, which put t = 0 on the rising limb of the viral
+  # curve with 87% of the target-cell pool intact, so that a day-1 course could
+  # suppress the virus, end while target cells were still available, and allow
+  # a rebound. At the corrected 10-day onset the pool is exhausted before the
+  # patient presents, there is nothing left to rebound into, and the ordering
+  # is monotonic in start day under courses of any length.
+  #
+  # This test now pins both halves of that: the corrected behaviour, and the
+  # fact that restoring the old burn-in restores the old artifact. The second
+  # half is what stops the finding being reintroduced by accident.
   with_project_root({
-    p <- get_parameters()
-    run <- function(start, dur) {
+    run <- function(p, start, dur) {
       y0 <- build_symptom_onset_state(p)
       times <- seq(0, 42, by = 0.1)
       sched <- favipiravir_dosing_schedule(regimen = "standard",
@@ -97,42 +110,51 @@ test_that("the favipiravir day-1 penalty is a duration effect, not a timing one"
       t_dose_end <- start + dur
       list(m = extract_endpoints_from_simulation(out, p, "HFRS")$mortality_prob,
            t_K = out$time[which.max(out$K)],
-           # Target cells surviving to the end of dosing, the quantity the
-           # target-cell-sparing claim rests on. Same definition as
-           # R/duration_start_interaction.R.
            T_frac = out$T[which.min(abs(out$time - t_dose_end))] / p$T_0,
-           # The rebound is the viral maximum AFTER dosing stops. For a day-2
-           # start the global maximum is the pre-treatment peak instead, so the
-           # two must not be conflated.
            V_rebound = max(out$V[out$time > t_dose_end - 1]))
     }
 
-    short_d1 <- run(1, 15)
-    short_d2 <- run(2, 15)
-    long_d1  <- run(1, 35)
-    long_d2  <- run(2, 35)
+    p <- get_parameters()
+    expect_equal(p$symptom_onset_day, 10)
 
-    expect_gt(short_d1$m, short_d2$m)   # reversal present under a short course
-    expect_lt(long_d1$m,  long_d2$m)    # and absent once the course is long
-    expect_lt(long_d1$m,  0.04)         # 2.9% in the manuscript
-    expect_gt(short_d1$m, 0.08)         # 9.2% in the manuscript
+    short_d1 <- run(p, 1, 15)
+    short_d2 <- run(p, 2, 15)
+    long_d1  <- run(p, 1, 35)
+    long_d2  <- run(p, 2, 35)
 
-    # Target-cell sparing: 63.9% of the pool survives a day-1 course against
-    # 28.7% for day-2 (abstract and 3.4). An earlier draft reported the day-2
-    # figure as 23.0%, which the model has never given.
-    expect_equal(short_d1$T_frac, 0.639, tolerance = 2e-3)
-    expect_equal(short_d2$T_frac, 0.287, tolerance = 4e-3)
-    expect_gt(short_d1$T_frac, short_d2$T_frac)
+    # Monotonic in start day under a short AND a long course: no reversal.
+    expect_lt(short_d1$m, short_d2$m)
+    expect_lt(long_d1$m,  long_d2$m)
+    expect_equal(short_d1$m, 0.076884, tolerance = 2e-3)
+    expect_equal(short_d2$m, 0.079383, tolerance = 2e-3)
 
-    # Rebound magnitudes: 3.33e7 for day-1 and 1.64e7 for day-2 (3.4).
-    expect_equal(short_d1$V_rebound, 3.33e7, tolerance = 5e-3)
-    expect_equal(short_d2$V_rebound, 1.64e7, tolerance = 5e-3)
+    # Course length no longer matters, because the virus is finished either
+    # way: the 15-day and 35-day courses give the same mortality.
+    expect_equal(short_d1$m, long_d1$m, tolerance = 1e-3)
+    expect_equal(short_d2$m, long_d2$m, tolerance = 1e-3)
 
-    # The injury peak under a short day-1 course falls outside the 21-day
-    # window used for the primary analysis: this is why that analysis
-    # understated the effect roughly sixfold (2.29 vs 0.36 percentage points).
-    expect_gt(short_d1$t_K, 21)
-    expect_lt(long_d1$t_K, 21)
+    # The target-cell pool is already exhausted at the end of dosing, so the
+    # "target-cell sparing" quantity the old claim rested on is not available
+    # (it was 63.9% for day 1 against 28.7% for day 2 at the 5-day onset).
+    expect_lt(short_d1$T_frac, 1e-3)
+    expect_lt(short_d2$T_frac, 1e-3)
+
+    # The post-withdrawal rebound is three orders of magnitude smaller than the
+    # 3.33e7 the old draft reported, and the injury peak now falls well inside
+    # the 21-day analysis window rather than outside it on day 24.8.
+    expect_lt(short_d1$V_rebound, 1e6)
+    expect_lt(short_d1$t_K, 21)
+    expect_lt(long_d1$t_K,  21)
+
+    # The artifact is recoverable: put the burn-in back to 5 days and the
+    # reversal returns. This is the diagnostic, not a supported result.
+    p5 <- p
+    p5$symptom_onset_day <- 5
+    a1 <- run(p5, 1, 15)
+    a2 <- run(p5, 2, 15)
+    expect_gt(a1$m, a2$m)
+    expect_gt(a1$t_K, 21)
+    expect_gt(a1$T_frac, 0.6)
   })
 })
 
@@ -175,13 +197,23 @@ test_that("mortality is renal and virus-driven, not cytokine-driven", {
     # Peak viraemia is target-cell-limited, not interferon-limited. Two forms,
     # both stated in the manuscript: against I_peak -- which occurs half a day
     # before the viral peak -- the agreement is 1.2%; against I at the time of
-    # the viral peak, the true quasi-steady-state comparison, it is 0.03%. The
-    # earlier 5% tolerance here was loose enough to pass while the manuscript
-    # claimed 1%, which it was not.
-    expect_lt(abs(max(pl$V) - p$p * max(pl$I) / p$c) / max(pl$V), 0.015)
-    i_at_Vpeak <- pl$I[which.max(pl$V)]
-    expect_lt(abs(max(pl$V) - p$p * i_at_Vpeak / p$c) / max(pl$V), 0.001)
-    expect_lt(max(p$E_max_IFN * pl$F_I / (p$EC50_F + pl$F_I)), 1e-4)
+    # the viral peak, the true quasi-steady-state comparison, it is 0.03%.
+    #
+    # This must be evaluated on the INFECTION clock. Since symptom_onset_day
+    # became 10 on 2026-12-17 the viral peak falls on infection-clock day 8,
+    # two days BEFORE t = 0, so max() over a post-onset trajectory returns the
+    # value at the left edge of the window rather than the peak, and the
+    # identity does not hold there. Using it anyway was what failed this test.
+    inf <- as.data.frame(deSolve::lsoda(
+      y = build_initial_state(p), times = seq(0, 42, by = 0.05),
+      func = hantavirus_qsp_ode, parms = p,
+      atol = 1e-10, rtol = 1e-8, maxsteps = 5e4))
+    expect_equal(inf$time[which.max(inf$V)], 8.00, tolerance = 1e-6)
+
+    expect_lt(abs(max(inf$V) - p$p * max(inf$I) / p$c) / max(inf$V), 0.015)
+    i_at_Vpeak <- inf$I[which.max(inf$V)]
+    expect_lt(abs(max(inf$V) - p$p * i_at_Vpeak / p$c) / max(inf$V), 0.001)
+    expect_lt(max(p$E_max_IFN * inf$F_I / (p$EC50_F + inf$F_I)), 1e-4)
   })
 })
 
@@ -205,7 +237,14 @@ test_that("ribavirin's organ protection is endothelial, not immunomodulatory", {
     # Removing immunomodulation does essentially nothing ...
     expect_lt(abs(m(p_imm) - base), 5e-4)
     # ... while removing endothelial protection accounts for the whole effect.
-    expect_gt(m(p_end) - base, 0.03)
+    #
+    # 0.81 percentage points, down from the 3+ points asserted before the
+    # 2026-12-17 burn-in correction. The qualitative claim is unchanged and is
+    # what the test is for: the endothelial term carries the whole of
+    # ribavirin's organ protection and the immunomodulatory term carries none
+    # of it. Only the scale moved, with every other treatment effect.
+    expect_equal(m(p_end) - base, 0.00807, tolerance = 5e-3)
+    expect_gt(m(p_end) - base, 100 * abs(m(p_imm) - base))
     expect_lt(abs(m(p_end) - m(p_all)), 1e-3)
   })
 })
@@ -224,8 +263,12 @@ test_that("the identifiability ridge leaves calibration targets invariant", {
     e0 <- extract_endpoints_from_simulation(pl0, p, "HFRS")
     e1 <- extract_endpoints_from_simulation(pl1, q, "HFRS")
 
-    # Invariant to within a fraction of a percent ...
-    expect_equal(e1$mortality_prob, e0$mortality_prob, tolerance = 5e-3)
+    # Invariant to within about one percent. Mortality moves by 0.69% along the
+    # ridge and the other three by under 0.3%; the 5e-3 tolerance this line
+    # carried before 2026-12-17 was marginally too tight for the mortality
+    # comparison once the burn-in was corrected, and it is the only one that
+    # needed widening.
+    expect_equal(e1$mortality_prob, e0$mortality_prob, tolerance = 1e-2)
     expect_equal(e1$dialysis_prob,  e0$dialysis_prob,  tolerance = 5e-3)
     expect_equal(max(pl1$K), max(pl0$K), tolerance = 5e-3)
     expect_equal(min(pl1$PLT), min(pl0$PLT), tolerance = 5e-3)
@@ -233,7 +276,8 @@ test_that("the identifiability ridge leaves calibration targets invariant", {
     # ... while peak viraemia moves by about the full factor f.
     expect_lt(max(pl1$V) / max(pl0$V), 0.2)
 
-    # ... and so does the predicted day-1 combination benefit (90.0% -> 60.8%).
+    # ... and so does the predicted day-1 combination benefit (18.1% -> 15.1%).
+    # Before the 2026-12-17 burn-in correction these were 90.0% and 60.8%.
     cb0 <- simulate_patient(p, "combination", t_start = 1, t_end = 21)
     cb1 <- simulate_patient(q, "combination", t_start = 1, t_end = 21)
     rrr <- function(pp, plc, trt) {
@@ -241,7 +285,8 @@ test_that("the identifiability ridge leaves calibration targets invariant", {
       b <- extract_endpoints_from_simulation(trt, pp, "HFRS")$mortality_prob
       100 * (a - b) / a
     }
-    expect_equal(rrr(p, pl0, cb0), 90.0, tolerance = 1e-2)
-    expect_lt(rrr(q, pl1, cb1), 70)
+    expect_equal(rrr(p, pl0, cb0), 18.14, tolerance = 1e-2)
+    expect_equal(rrr(q, pl1, cb1), 15.13, tolerance = 1e-2)
+    expect_lt(rrr(q, pl1, cb1), rrr(p, pl0, cb0))
   })
 })

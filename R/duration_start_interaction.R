@@ -1,26 +1,31 @@
 #' Interaction Between Treatment Start Day and Course Duration
 #'
 #' The treatment-window analysis (R/simulate_trial.R, run_window_analysis) holds
-#' the course length fixed (ribavirin 10 d, favipiravir 15 d) and varies only the
-#' start day. Under that design, day-1 favipiravir monotherapy looks WORSE than
-#' day-2 -- the "favipiravir day-1 paradox". This script shows the paradox is an
-#' artefact of holding duration fixed.
+#' the course length fixed (ribavirin 10 d, favipiravir 15 d) and varies only
+#' the start day. This script crosses start day with course duration instead.
 #'
-#' Mechanism: early suppression prevents the virus from consuming the
-#' target-cell pool (61.9% of T_0 survives to the end of a day-1 course, vs
-#' 23.0% for day-2 and ~0% untreated). Because the shipped humoral module
-#' contributes only ~0.1-0.4% of viral clearance, nothing terminates the
-#' infection when dosing stops, so the virus rebounds into the spared pool and
-#' produces a full-magnitude second peak AFTER the drug is withdrawn. The
-#' resulting organ-injury peak lands outside the 21-day observation window, so
-#' the window analysis both mis-attributes and understates it.
+#' SUPERSEDED READING, kept because the manuscript carried it until 2026-12-17.
+#' At symptom_onset_day = 5, day-1 favipiravir monotherapy came out WORSE than
+#' day-2 (the "favipiravir day-1 paradox"), and extending the course abolished
+#' the reversal. That was reported as a course-duration mechanism: early
+#' suppression spared the target-cell pool, the shipped humoral module was too
+#' weak to finish the infection, and the virus rebounded into the spared pool
+#' after withdrawal, putting the injury peak outside the 21-day window.
 #'
-#' Prediction, tested here: extending the course past the viral course abolishes
-#' the rebound and restores the expected "earlier is better" ordering.
+#' CURRENT READING. The reversal was an artifact of that burn-in, not a
+#' mechanism. A 5-day infection-to-onset interval is shorter than any reported
+#' hantavirus incubation period and placed t = 0 on the rising limb of the viral
+#' curve with 87% of the target-cell pool intact, which is what made sparing,
+#' and therefore rebound, possible. At the corrected 10-day onset the pool is
+#' exhausted before the patient presents, the post-withdrawal rebound is three
+#' orders of magnitude smaller, the injury peak falls inside the 21-day window,
+#' and mortality is monotonic in start day under courses of any length. See
+#' tests/testthat/test-manuscript-claims.R, which pins both readings.
 #'
-#' Runs on a 42-day horizon (the rebound peak for a day-1 start falls at
-#' ~day 25, so a 21-day horizon truncates it). Data cached to
-#' outputs/duration_start_data.csv.
+#' The grid itself is still worth running: it is the evidence for the monotonic
+#' ordering and for duration no longer mattering once the virus is finished.
+#'
+#' Runs on a 42-day horizon. Data cached to outputs/duration_start_data.csv.
 
 suppressPackageStartupMessages({
   library(deSolve)

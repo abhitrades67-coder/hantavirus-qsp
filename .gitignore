@@ -30,6 +30,23 @@ manuscript/Royal/*
 !manuscript/Royal/_src/
 manuscript/Royal/_src/*
 !manuscript/Royal/_src/*.py
+# The same rule for the BMC Medicine package. Added 2026-12-09: only the Royal
+# scripts had been whitelisted, so the checkers that the cover letter and the
+# data accessibility statement point a reader at were in no release at all.
+!manuscript/BMC/
+manuscript/BMC/*
+!manuscript/BMC/_src/
+manuscript/BMC/_src/*
+!manuscript/BMC/_src/*.py
+# The same rule for the Biology Direct package. check_submission.py is held back
+# deliberately: it works by matching a list of publisher-forbidden words, and that
+# list does not belong in a public repository. Nothing in the paper depends on it.
+!manuscript/Biology Direct/
+manuscript/Biology Direct/*
+!manuscript/Biology Direct/_src/
+manuscript/Biology Direct/_src/*
+!manuscript/Biology Direct/_src/*.py
+manuscript/Biology Direct/_src/check_submission.py
 *.docx
 # Publisher guide-for-authors PDFs kept locally for reference; not ours to redistribute
 *.pdf

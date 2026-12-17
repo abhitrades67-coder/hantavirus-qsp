@@ -89,13 +89,20 @@ utils::write.csv(ridge, "outputs/identifiability_ridge.csv", row.names = FALSE)
 message("  Saved: outputs/identifiability_ridge.csv")
 
 # ---------------------------------------------------------------------------
-# ESM table S6: dependence of the day-1 penalty on humoral strength
+# ESM table S6: start-day ordering against humoral strength
 # ---------------------------------------------------------------------------
-# The rebound that drives the day-1 favipiravir penalty is only possible
-# because antibody neutralisation performs a negligible share of viral
-# clearance. Scaling both neutralisation rates by a common factor tests how
-# far that has to change before the penalty disappears. A 42-day horizon is
-# required: the day-1 injury peak falls outside 21 days (see section 3.4).
+# Until the 2026-12-17 burn-in correction this scan existed to test a day-1
+# favipiravir PENALTY: at symptom_onset_day = 5 a day-1 start came out worse
+# than a day-2 start, and the rebound behind that was possible only because
+# antibody neutralisation performs a negligible share of viral clearance. The
+# penalty was an artifact of that burn-in and no longer occurs, so the scan now
+# reports the opposite: day 1 is better than day 2 at every scaling, and the
+# margin is nearly flat in antibody strength. That is still worth reporting,
+# because it shows the start-day ordering does NOT depend on the inert humoral
+# arm, which was the dependency the earlier result rested on.
+#
+# The conclusion printed below is computed from the table rather than written
+# into it, so it cannot drift away from the numbers again.
 message("[2/2] Humoral-strength scan (x1, x10, x100, x1000)...")
 
 ab_share <- function(s, p) {
@@ -155,7 +162,7 @@ for (i in seq_len(nrow(ridge))) {
               r$PLT_nadir, r$dialysis_risk, r$combo_day1_RRR))
 }
 
-cat("\n\nESM TABLE S6 - day-1 favipiravir penalty vs humoral strength\n")
+cat("\n\nESM TABLE S6 - favipiravir start-day ordering vs humoral strength\n")
 cat("Favipiravir monotherapy, 15-day course, 42-day horizon.\n")
 cat("Antibody share is the fraction of viral clearance performed by the two\n")
 cat("neutralisation terms; it differs between the two start days.\n\n")
@@ -169,9 +176,31 @@ for (i in seq_len(nrow(humoral))) {
               r$day2_mortality, r$day1_minus_day2_points,
               r$antibody_share_day1, r$antibody_share_day2))
 }
-cat("\nThe penalty (day1 - day2 > 0) survives x10 and x100 and reverses only at\n")
-cat("x1000, where placebo mortality has itself moved and the calibration no\n")
-cat("longer holds.\n")
+# Computed, not asserted: state what the table above actually shows.
+d <- humoral$day1_minus_day2_points
+if (all(d < 0)) {
+  cat(sprintf(paste0(
+    "\nDay 1 beats day 2 at every scaling (day1 - day2 from %+.2f to %+.2f\n",
+    "percentage points), so the start-day ordering does not depend on the\n",
+    "strength of the humoral arm, whose share of viral clearance rises from\n",
+    "%.2f%% to %.2f%% across this scan. The day-1 penalty reported before the\n",
+    "2026-12-17 burn-in correction does not occur at any scaling.\n"),
+    max(d), min(d),
+    min(humoral$antibody_share_day1), max(humoral$antibody_share_day1)))
+} else if (all(d > 0)) {
+  cat(sprintf(paste0(
+    "\nDay 1 is worse than day 2 at every scaling (day1 - day2 from %+.2f to\n",
+    "%+.2f percentage points), across an antibody share rising from %.2f%% to\n",
+    "%.2f%%.\n"),
+    min(d), max(d),
+    min(humoral$antibody_share_day1), max(humoral$antibody_share_day1)))
+} else {
+  flip <- humoral$antibody_scaling[which(diff(sign(d)) != 0) + 1]
+  cat(sprintf(paste0(
+    "\nThe sign of day1 - day2 changes within this scan, first at scaling x%g.\n",
+    "Values run from %+.2f to %+.2f percentage points.\n"),
+    flip[1], min(d), max(d)))
+}
 sink()
 message("  Saved: outputs/identifiability_summary.txt")
 message("Done.")

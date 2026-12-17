@@ -57,9 +57,9 @@ for (arm in c("ribavirin", "favipiravir", "combination")) {
       
       # Time origin is SYMPTOM ONSET, matching every other therapeutic script.
       # This previously used build_initial_state(), the INFECTION-time state,
-      # while still hardcoding start_day = 3; with symptom_onset_day = 5 that
-      # dosed 2 days BEFORE symptom onset, making this an early-prophylaxis
-      # study mislabelled as a treatment-duration study.
+      # while still hardcoding start_day = 3; with the symptom_onset_day in
+      # force at the time that dosed days BEFORE symptom onset, making this an
+      # early-prophylaxis study mislabelled as a treatment-duration study.
       # NOTE: endpoints here use a 60-day window and are therefore NOT
       # comparable to the 21-day virtual-trial numbers.
       times <- seq(0, 60, by = 0.1)

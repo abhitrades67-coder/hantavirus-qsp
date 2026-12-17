@@ -41,15 +41,23 @@ test_that("placebo HFRS endpoints match the published calibration", {
     expect_false(is.null(pl))
 
     ep <- extract_endpoints_from_simulation(pl, p, syndrome = "HFRS")
-    expect_equal(ep$mortality_prob, 0.09584, tolerance = 1e-3)
+    # Calibrated to the Huggins placebo arm, 10 of 117 (8.547%).
+    #
+    # symptom_onset_day was corrected from 5 to 10 days on 2026-12-17 and the
+    # weight scale re-derived so that this target is still met exactly. On the
+    # infection clock the placebo trajectory is unchanged, so the nadir depth,
+    # the renal peak and the dialysis risk below are all unchanged; only
+    # max(pl$V) moves, because the viral peak now falls two days BEFORE t = 0
+    # and the maximum over the post-onset window is taken on the falling limb.
+    expect_equal(ep$mortality_prob, 0.085470, tolerance = 1e-3)
     expect_equal(ep$dialysis_prob,  0.43110, tolerance = 1e-3)
-    expect_equal(max(pl$V),         3.4183e7, tolerance = 1e-3)
+    expect_equal(max(pl$V),         3.1456e7, tolerance = 1e-3)
     expect_equal(min(pl$PLT),       40236,    tolerance = 1e-3)
     expect_equal(max(pl$K),         53.044,   tolerance = 1e-3)
   })
 })
 
-test_that("day-1 combination gives the published 90% relative risk reduction", {
+test_that("day-1 combination gives the published relative risk reduction", {
   with_project_root({
     p  <- get_parameters()
     pl <- simulate_patient(p, "placebo",     t_start = 0, t_end = 21)
@@ -58,7 +66,13 @@ test_that("day-1 combination gives the published 90% relative risk reduction", {
 
     m_pl <- extract_endpoints_from_simulation(pl, p, "HFRS")$mortality_prob
     m_cb <- extract_endpoints_from_simulation(cb, p, "HFRS")$mortality_prob
-    expect_equal(100 * (m_pl - m_cb) / m_pl, 90.0, tolerance = 1e-2)
+    # 18.1%, not the 90.0% reported before 2026-12-17. That figure was produced
+    # by symptom_onset_day = 5, which placed t = 0 on the RISING limb of the
+    # viral curve with 87% of the target-cell pool still intact, so a day-1
+    # antiviral could still prevent most of the injury. At the corrected 10-day
+    # onset the pool is already exhausted when the patient presents and the
+    # same regimen can avert far less. See model/parameters.R.
+    expect_equal(100 * (m_pl - m_cb) / m_pl, 18.14, tolerance = 1e-2)
   })
 })
 

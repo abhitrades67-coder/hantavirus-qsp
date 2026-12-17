@@ -224,6 +224,7 @@ downstream of the pipeline with, in order:
 Rscript R/gsa_prcc.R                        # global sensitivity (LHS + PRCC): ESM table S5, Fig. S6
 Rscript R/duration_start_interaction.R      # start day x duration: Figure 5, ESM table S8
 Rscript R/identifiability_and_humoral.R     # main table 3 (ridge) + ESM table S6 (humoral scan)
+Rscript R/burnin_sensitivity.R               # incubation-period scan: Figure 6, supplementary table S9
 Rscript R/regen_all_aux.R                   # re-runs the nine auxiliary analyses
 Rscript R/make_s7.R                         # ESM Fig. S7 (external corroboration)
 Rscript R/regen_cached_figs.R               # only if you want the cached-data figures alone
@@ -243,7 +244,7 @@ to force re-simulation.
 
 ### Regenerate the submission figures
 
-All five main-text figures and all seven electronic supplementary figures are
+All six main-text figures and all six supplementary figures are
 produced entirely by code. The canonical assembly step is `_src/build.py`,
 which converts the Markdown sources to .docx and copies every figure into the
 submission folder under its submission name:
@@ -253,8 +254,9 @@ Rscript R/run_pipeline.R                    # Figure 1 (viral kinetics) + Figure
 Rscript R/plot_organ_heatmap.R              # Figure 3 (organ injury heatmap)
 Rscript R/plot_adaptive_heatmap.R           # Figure 4 (adaptive immunity heatmap)
 Rscript R/duration_start_interaction.R      # Figure 5 (start day x course duration)
-python "manuscript/Royal Society/_src/build_supplementary.py"   # rebuild ESM from outputs/
-python "manuscript/Royal Society/_src/build.py"                 # .docx + Figures/Figure_1..5, S1..S7
+Rscript R/burnin_sensitivity.R               # Figure 6 (incubation-period scan)
+python "manuscript/Royal/_src/build_tables.py"  # render the tables from outputs/
+python "manuscript/Royal/_src/build.py"         # .docx + Figures/Figure_1..6, S1..S6
 ```
 
 `R/assemble_figures.R` copies the five main figures alone into

@@ -77,18 +77,26 @@ steps <- c(
   # from the designs the global analysis above has already run.
   "R/identifiability_joint.R",
 
+  # The structural dependence of the predicted effect on the assumed
+  # incubation period, and the ceiling argument that goes with it.
+  "R/burnin_sensitivity.R",
+
   # Supplementary figure S6: model trajectories against independent data.
   "R/make_s7.R"
 )
 
-# Caches that would otherwise short-circuit the scripts above.
+# Caches that would otherwise short-circuit the scripts above. Every entry must
+# belong to a script in `steps`, or this driver deletes a file it never
+# regenerates: outputs/biomarker_traj_data.csv was listed here until
+# 2026-12-17 but belongs to R/plot_biomarker_declutter.R, which this driver
+# does not run and whose figure the article does not use, so a full run left it
+# missing. Run R/regen_all_aux.R for the auxiliary figures.
 caches <- c(
   "outputs/organ_peak_data.csv",
   "outputs/organ_peak_placebo.csv",
   "outputs/adaptive_peak_data.csv",
   "outputs/adaptive_peak_placebo.csv",
-  "outputs/duration_start_data.csv",
-  "outputs/biomarker_traj_data.csv"
+  "outputs/duration_start_data.csv"
 )
 
 rscript <- file.path(R.home("bin"), "Rscript")

@@ -34,16 +34,35 @@ get_parameters <- function() {
   # because early CD8 priming and IFN suppression, not delta_natural, set the
   # effective clearance rate. Do not report it as R0.
   # establishment index = beta * T_0 * p / c = 1e-7 * 1e6 * 100 / 3 = 3.33 /day.
-  # Single-patient placebo mortality = 9.64% (cf. Huggins JID 1991: 9.4%).
-  pars$beta      <- 1.0e-7       # mL/copy/day      # Infection rate constant (calibrated for 9.6% mortality)
+  # Single-patient placebo mortality is set by the HFRS mortality weights below,
+  # not by beta: placebo mortality varies by less than 0.2 percentage points
+  # across the whole range of beta over which infection establishes.
+  pars$beta      <- 1.0e-7       # mL/copy/day      # Infection rate constant
   pars$p         <- 100          # copies/cell/day  # Viral production rate
   pars$c         <- 3            # /day             # Viral clearance rate
   pars$k_T_reg   <- 0.30         # /day             # Target cell regen rate (logistic, fast recovery)
-  # 5-day infection-to-symptom burn-in: with the current beta=1e-7 and V_0=1000,
-  # the viral peak occurs a few days after symptom onset, so the treatment
-  # window (days 1-7) brackets peak viremia. (An earlier note here referenced a
-  # superseded beta=4.6e-8 / "~day 7.5" calibration.)
-  pars$symptom_onset_day <- 5    # days             # Infection-to-symptom-onset burn-in
+  # Infection-to-symptom-onset burn-in. Therapeutic simulations use t = 0 as
+  # symptom onset and reach it by advancing the infection-time model without
+  # drug for this many days.
+  #
+  # Corrected from 5 to 10 days, 2026-12-17. Five days was carried forward from
+  # the first draft and is shorter than any reported hantavirus incubation
+  # period. It also placed the model's post-onset course several days later
+  # than observation: the platelet nadir fell on day 9.5 against a reported
+  # median of day 4, viraemia was still 2.2e6 copies/mL at day 21 when the
+  # clinical reports have virus cleared well before then, and the CD8+ peak
+  # fell on day 23 rather than inside the first two weeks. At 10 days the
+  # platelet nadir falls on day 4.5, viraemia at day 21 is 4.8 copies/mL and
+  # the CD8+ peak moves to day 18, so three of those four comparisons come into
+  # agreement and the fourth narrows. See manuscript Table S3.
+  #
+  # This is a consequential choice, not a cosmetic one: the post-onset
+  # trajectory is close to a pure time shift, so this parameter sets where
+  # t = 0 sits on it and therefore how much of the viral peak is still ahead of
+  # a treatment that starts on day 1. The predicted benefit of early treatment
+  # is correspondingly sensitive to it, and the sensitivity is reported rather
+  # than hidden. The parameter itself is not identifiable from the data.
+  pars$symptom_onset_day <- 10   # days             # Infection-to-symptom-onset burn-in
 
   # ===========================================================================
   # 2. INNATE IMMUNE / CYTOKINE MODULE (expanded 6-variable)
@@ -241,16 +260,30 @@ get_parameters <- function() {
   # ===========================================================================
   # 7. PHARMACODYNAMICS (Emax models)
   # ===========================================================================
-  # Ribavirin PD — recalibrated (2026-05-12) to match Huggins trial:
-  #   - Huggins et al. (J Infect Dis 1991, PMID:1683355): 7-fold mortality RRR
-  #     (placebo ~7-10% vs ribavirin ~1-2%, P=0.01)
-  #   - Literature EC50 for HTNV: ~40-50 μM (~10-12 μg/mL)
-  #   - With RBC partitioning (60:1), effective plasma EC50 is higher than
-  #     originally assumed. Calibrated to reproduce clinical RRR.
-  #   - Emax reduced to 0.70 to prevent complete viral suppression,
-  #     consistent with partial clinical efficacy (not sterilizing cure)
-  pars$Emax_RBV  <- 0.70         # dimensionless    # Max ribavirin effect (reduced for partial efficacy)
-  pars$EC50_RBV  <- 8            # ug/mL            # Ribavirin half-max (calibrated for Huggins 7-fold RRR)
+  # Ribavirin PD. These two are ASSUMED, not calibrated.
+  #
+  # They were tuned on 2026-05-12 to reproduce the ribavirin arm of the Huggins
+  # trial (3 of 125, 2.4%) and were described as calibrated until 2026-12-17.
+  # That description no longer holds. The tuning was done at
+  # symptom_onset_day = 5; at the corrected 10-day onset the same values give
+  # 7.2% on the day-1 ribavirin arm, and no values reach 2.4%, because the
+  # structural ceiling at that onset is 7.0% even for an agent that blocks
+  # replication completely and instantly from day 1 (R/burnin_sensitivity.R).
+  # The trial's ribavirin arm is therefore no longer a calibration target of
+  # this model: it is one of the observations the model cannot reproduce, which
+  # is reported as a result rather than absorbed into a parameter.
+  #
+  # The values are retained at their previous settings because nothing better
+  # anchors them, and because no conclusion now rests on them: the treatment
+  # effect is reported as a range, and the incompatibility argument is made at
+  # the ceiling, where both of these parameters drop out.
+  #
+  # For orientation only, not as a calibration: literature EC50 for HTNV is
+  # ~40-50 uM (~10-12 ug/mL), and with red-cell partitioning (60:1) the
+  # effective plasma EC50 is higher than that; Emax below 1 reflects partial
+  # rather than sterilising clinical efficacy.
+  pars$Emax_RBV  <- 0.70         # dimensionless    # Max ribavirin effect (assumed)
+  pars$EC50_RBV  <- 8            # ug/mL            # Ribavirin half-max (assumed)
   pars$gamma_RBV <- 1.5          # dimensionless    # Hill coefficient RBV
   pars$Emax_FAV  <- 0.98         # dimensionless    # Max favipiravir effect
   pars$EC50_FAV  <- 0.5          # ug/mL            # Favipiravir RTP half-max
@@ -276,10 +309,29 @@ get_parameters <- function() {
   pars$K50_dialysis <- 70        # K value for 50% dialysis (renal replacement) risk
   pars$L50_ecmo     <- 400       # L value for 50% ECMO (cardiopulmonary support) risk
 
-  # HFRS mortality weights (renal-dominant; target ~10% placebo mortality)
-  pars$w_K_HFRS  <- 0.12         # Renal weight for HFRS
-  pars$w_L_HFRS  <- 0.02         # Lung weight for HFRS (minor)
-  pars$w_C_HFRS  <- 0.05         # Cytokine weight for HFRS
+  # HFRS mortality weights (renal-dominant), calibrated so that the
+  # representative placebo patient reproduces the 8.55% placebo mortality of
+  # the Huggins trial (10 deaths in 117 patients).
+  #
+  # Recalibrated 2026-12-09. The weights were previously 0.12, 0.02 and 0.05,
+  # set against a placebo mortality of 9.3% that was carried forward from the
+  # first draft and has no source behind it; the trial's placebo arm was 10 of
+  # 117 (8.55%). See the header of R/identifiability_profile.R for the four
+  # independent accounts that establish this.
+  #
+  # Mortality probability is linear in these three weights, so scaling all
+  # three by a common factor rescales every arm's mortality by that factor and
+  # leaves every relative risk reduction exactly unchanged. The factor is
+  # therefore a pure scale on the reported absolute risks, and the ratios
+  # between the weights, which carry the renal-dominant structure, are
+  # untouched.
+  # Re-derived 2026-12-17 after the symptom_onset_day correction above, which
+  # moves the untreated injury burden inside the 21-day window and so changes
+  # the unscaled mortality from 9.5837% to 9.5311%.
+  MORT_SCALE_HFRS <- 8.5470 / 9.5311   # observed / unscaled-model
+  pars$w_K_HFRS  <- 0.12 * MORT_SCALE_HFRS   # Renal weight for HFRS
+  pars$w_L_HFRS  <- 0.02 * MORT_SCALE_HFRS   # Lung weight for HFRS (minor)
+  pars$w_C_HFRS  <- 0.05 * MORT_SCALE_HFRS   # Cytokine weight for HFRS
 
   # HCPS mortality weights removed: the lung-weighted mapping was intended to
   # reproduce ~40% placebo mortality and delivered 26%, so it was never a
@@ -330,8 +382,8 @@ build_parameter_table <- function(pars = get_parameters()) {
     description="Viral clearance rate", source="Literature (RNA virus half-life ~5.5h)", confidence="high"))
   tbl <- rbind(tbl, data.frame(parameter="k_T_reg", value=0.30, units="/day",
     description="Target-cell regeneration rate (logistic, carrying capacity T_0)", source="Assumed (epithelial turnover)", confidence="low"))
-  tbl <- rbind(tbl, data.frame(parameter="symptom_onset_day", value=5, units="days",
-    description="Infection-to-symptom-onset burn-in; therapeutic simulations start at this point", source="Assumed (hantavirus incubation 7-42 d)", confidence="low"))
+  tbl <- rbind(tbl, data.frame(parameter="symptom_onset_day", value=10, units="days",
+    description="Infection-to-symptom-onset burn-in; therapeutic simulations start at this point", source="Assumed (short end of the reported hantavirus incubation range)", confidence="low"))
 
   # --- NSs protein ---
   tbl <- rbind(tbl, data.frame(parameter="k_NSs", value=0.5, units="/day",
@@ -547,9 +599,9 @@ build_parameter_table <- function(pars = get_parameters()) {
 
   # --- PD ---
   tbl <- rbind(tbl, data.frame(parameter="Emax_RBV", value=0.70, units="dimensionless",
-    description="Max ribavirin effect (reduced for partial efficacy)", source="Calibrated for Huggins 7-fold RRR (JID 1991)", confidence="medium"))
+    description="Max ribavirin effect, below 1 for partial rather than sterilising efficacy. Not a calibrated value: the trial's ribavirin arm cannot be reproduced at the assumed incubation period by any potency, so no conclusion rests on it", source="Assumed", confidence="low"))
   tbl <- rbind(tbl, data.frame(parameter="EC50_RBV", value=8, units="ug/mL",
-    description="Ribavirin half-max effect concentration on the Vd_RBV effect-site scale (calibrated to the day-1 window of the Huggins trial)", source="Calibrated to Huggins JID 1991", confidence="medium"))
+    description="Ribavirin half-max effect concentration on the Vd_RBV effect-site scale. Not a calibrated value; see Emax_RBV. Literature EC50 for Hantaan virus is 40-50 uM (10-12 ug/mL) before red-cell partitioning", source="Assumed", confidence="low"))
   tbl <- rbind(tbl, data.frame(parameter="gamma_RBV", value=1.5, units="dimensionless",
     description="Hill coefficient for RBV", source="Assumed", confidence="low"))
   tbl <- rbind(tbl, data.frame(parameter="Emax_FAV", value=0.98, units="dimensionless",
@@ -579,11 +631,11 @@ build_parameter_table <- function(pars = get_parameters()) {
   tbl <- rbind(tbl, data.frame(parameter="L50_ecmo", value=400, units="AU",
     description="L value for 50% ECMO risk (decoupled from mortality L50)", source="Calibrated (~28-30% placebo ECMO)", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="w_K_HFRS", value=0.12, units="dimensionless",
-    description="Renal mortality weight for HFRS", source="Calibrated for ~10% HFRS placebo", confidence="medium"))
+    description="Renal mortality weight for HFRS", source="Calibrated to 8.55% HFRS placebo mortality (10/117, Huggins 1991)", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="w_L_HFRS", value=0.02, units="dimensionless",
-    description="Lung mortality weight for HFRS", source="Calibrated", confidence="medium"))
+    description="Lung mortality weight for HFRS", source="Calibrated; fixed ratio to w_K_HFRS", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="w_C_HFRS", value=0.05, units="dimensionless",
-    description="Cytokine mortality weight for HFRS", source="Calibrated", confidence="medium"))
+    description="Cytokine mortality weight for HFRS", source="Calibrated; fixed ratio to w_K_HFRS", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="w_auc", value=0.30, units="dimensionless",
     description="Weight for AUC-based mortality component", source="Assumed (cumulative organ injury)", confidence="low"))
   tbl <- rbind(tbl, data.frame(parameter="K_auc50", value=200, units="day*AU",
