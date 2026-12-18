@@ -1,6 +1,6 @@
 # Guards on the claims the manuscript makes about mechanism. These pin model
 # behaviour rather than wording; the text is checked separately, by
-# check_numbers.py in the live submission package, manuscript/BMC.
+# check_numbers.py in the live submission package.
 #
 # test-regression.R pins the calibrated endpoints. This file pins the claims
 # that go beyond them: that the solver crosses the memory threshold, that the
