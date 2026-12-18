@@ -1,6 +1,6 @@
 Package: HantavirusQSP
 Title: Quantitative Systems Pharmacology Model for Hantavirus Treatment
-Version: 1.5.0
+Version: 1.5.1
 Authors@R: c(
     person("Abhishek", "Anil", email = "drabhishekanil@gmail.com",
            role = c("aut", "cre"),
