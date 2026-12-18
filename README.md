@@ -172,10 +172,11 @@ Hantavirus_QSP/
 │   ├── sensitivity_analysis.R / uncertainty_quantification.R / gsa_prcc.R
 │   ├── ablation_analysis.R / preexposure_analysis.R / optimal_duration.R / vpc_analysis.R
 │   ├── duration_start_interaction.R  # start day x course duration (42-day horizon)
-│   ├── identifiability_and_humoral.R # ridge scan (table 3) + humoral scan (table S6)
+│   ├── identifiability_profile.R     # what the calibration datum identifies (Fig. 2, table 2)
+│   ├── identifiability_and_humoral.R # humoral scan (table S7) + invariance ridge (table S8)
 │   ├── plot_*.R              # Organ/adaptive heatmaps & decluttered trajectories
 │   ├── regen_all_aux.R / regen_cached_figs.R   # Re-run auxiliaries / cached figures
-│   └── make_s7.R             # Supplementary Fig. S7 (external-corroboration overlay)
+│   └── make_s7.R             # Supplementary Fig. S6 (external-corroboration overlay)
 ├── tests/testthat/           # Parameter/model invariants, calibrated-endpoint
 │                             # regressions, and the manuscript-claim guards
 ├── outputs/                  # Generated figures and tables
@@ -221,12 +222,13 @@ again, because neither is driven by `regen_all_aux.R`. Regenerate everything
 downstream of the pipeline with, in order:
 
 ```bash
-Rscript R/gsa_prcc.R                        # global sensitivity (LHS + PRCC): ESM table S5, Fig. S6
-Rscript R/duration_start_interaction.R      # start day x duration: Figure 5, ESM table S8
-Rscript R/identifiability_and_humoral.R     # main table 3 (ridge) + ESM table S6 (humoral scan)
-Rscript R/burnin_sensitivity.R               # incubation-period scan: Figure 6, supplementary table S9
+Rscript R/gsa_prcc.R                        # global sensitivity (LHS + PRCC): table S4, Fig. S5
+Rscript R/identifiability_profile.R         # what the datum identifies: Figure 2, table 2
+Rscript R/duration_start_interaction.R      # start day x duration: Figure 6, table S6
+Rscript R/identifiability_and_humoral.R     # table S7 (humoral scan) + table S8 (invariance ridge)
+Rscript R/burnin_sensitivity.R              # incubation-period scan: Figure 5, table S9
 Rscript R/regen_all_aux.R                   # re-runs the nine auxiliary analyses
-Rscript R/make_s7.R                         # ESM Fig. S7 (external corroboration)
+Rscript R/make_s7.R                         # Fig. S6 (external corroboration)
 Rscript R/regen_cached_figs.R               # only if you want the cached-data figures alone
 ```
 
@@ -250,22 +252,23 @@ which converts the Markdown sources to .docx and copies every figure into the
 submission folder under its submission name:
 
 ```bash
-Rscript R/run_pipeline.R                    # Figure 1 (viral kinetics) + Figure 2 (treatment window)
-Rscript R/plot_organ_heatmap.R              # Figure 3 (organ injury heatmap)
-Rscript R/plot_adaptive_heatmap.R           # Figure 4 (adaptive immunity heatmap)
-Rscript R/duration_start_interaction.R      # Figure 5 (start day x course duration)
-Rscript R/burnin_sensitivity.R               # Figure 6 (incubation-period scan)
-python "manuscript/Royal/_src/build_tables.py"  # render the tables from outputs/
-python "manuscript/Royal/_src/build.py"         # .docx + Figures/Figure_1..6, S1..S6
+Rscript R/run_pipeline.R                    # Figure 1 (viral kinetics) + Figure 3 (viral exposure)
+Rscript R/identifiability_profile.R         # Figure 2 (what the calibration datum identifies)
+Rscript R/plot_organ_heatmap.R              # Figure 4 (organ injury heatmap)
+Rscript R/burnin_sensitivity.R              # Figure 5 (incubation-period scan)
+Rscript R/duration_start_interaction.R      # Figure 6 (start day x course duration)
+Rscript R/plot_adaptive_heatmap.R           # Figure S2 (adaptive immunity heatmap)
+python "manuscript/Biology Direct/_src/build_tables.py"  # render the tables from outputs/
+python "manuscript/Biology Direct/_src/build.py"         # .docx + Figures/Figure_1..6, S1..S6
 ```
 
-`R/assemble_figures.R` copies the five main figures alone into
-`manuscript/Royal Society/Figures/`, for refreshing them without Python; it does
-not handle the supplementary figures. Keep its `fig_map` in step with `FIGURES`
-in `_src/build.py`.
+`R/assemble_figures.R` copies the six main figures alone into
+`manuscript/Biology Direct/Figures/`, for refreshing them without Python; it
+does not handle the supplementary figures. Keep its `fig_map` in step with
+`FIGURES` in `_src/build.py`.
 
 Figures carry no in-figure title (the caption is supplied in the manuscript).
-Figures 1–2 are seeded (`virtual_population` seed 42, `simulate_trial` seed 123),
+Figures 1 and 3 are seeded (`virtual_population` seed 42, `simulate_trial` seed 123),
 and the heatmap scripts read git-tracked per-patient caches
 (`outputs/{organ,adaptive}_peak_data.csv`), so re-running reproduces the
 submitted figures exactly. Delete those caches (or run `R/regen_cached_figs.R`)

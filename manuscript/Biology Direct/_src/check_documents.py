@@ -228,6 +228,77 @@ for n, t in T.items():
         bad("%s still has placeholder(s) %s" % (n, sorted(left)))
 ok("no placeholders in any document")
 
+print("\n== display items are cited in ascending order ==")
+# BMC asks that figures be numbered in the order they are first mentioned. The
+# running text is what counts: a caption citing its own figure, or a table
+# footnote pointing forward, does not make the figure cited. Numbering drifts
+# out of order whenever the argument is resequenced without the figures being
+# renumbered with it, and an item can end up never cited at all.
+_md = io.open(os.path.join(SRC, "manuscript.md"), encoding="utf-8").read()
+_run = _md.split("## References")[0]
+for kind, total, pat in (
+        ("figure", 6, r"Figs?\.\s*(\d+(?:\s*(?:and|to|,)\s*\d+)*)"),
+        ("table", 3, r"Tables?\s+(\d+(?:\s*(?:and|to|,)\s*\d+)*)")):
+    seen = []
+    for m in re.finditer(pat, _run):
+        for tok in re.findall(r"\d+", m.group(1)):
+            n = int(tok)
+            if n not in seen:
+                seen.append(n)
+    missing = [i for i in range(1, total + 1) if i not in seen]
+    if missing:
+        bad("%s(s) %s never cited in the running text"
+            % (kind, ", ".join(str(i) for i in missing)))
+    if seen != sorted(seen):
+        bad("%ss are first mentioned in the order %s, which is not ascending"
+            % (kind, seen))
+    if not missing and seen == sorted(seen):
+        ok("all %d %ss cited in the running text, in ascending order"
+           % (total, kind))
+
+print("\n== repeated claims cite the same source ==")
+# Renumbering the reference list is the one edit that can leave a citation
+# pointing at the wrong paper while every count still adds up: the number is
+# valid, the reference exists, and only the pairing is wrong. A figure legend
+# is the easiest place for it to survive, because it sits after the reference
+# list and reads correctly on its own. Each pin below names a claim and the
+# first author who reported it, and every citation attached to that claim in
+# either document must resolve to that author.
+_md = io.open(os.path.join(SRC, "manuscript.md"), encoding="utf-8").read()
+_refs = dict(
+    (int(n), a) for n, a in
+    re.findall(r"^(\d{1,2})\. ([A-Z][A-Za-z\u00c0-\u024f'\u2019-]+)", _md, re.M))
+
+PINS = [
+    ("platelet nadir window", "Rasche",
+     r"(?:range|window) of 1 to 6(?: days)?\s*\[(\d+)\]"),
+    ("platelet nadir depth", "Rasche",
+     r"severe (?:acute kidney injury|renal failure)[^.\[]*\[(\d+)\]"),
+    ("Puumala viraemia clearance", "Korva",
+     r"16 days reported for Puumala infection\s*\[(\d+)\]"),
+    ("CD8 effector peak", "Lindgren",
+     r"(?:first fortnight of symptoms|first two weeks of symptoms)[^.\[]*\[(\d+)\]"),
+    ("trial between-arm reduction", "Huggins",
+     r"71\.9% unadjusted reduction[^.\[]*\[(\d+)\]"),
+]
+for label, author, pat in PINS:
+    seen = []
+    for doc, text in (("manuscript", MAN), ("supplement", SUP)):
+        for m in re.finditer(pat, text):
+            n = int(m.group(1))
+            seen.append((doc, n, _refs.get(n, "?")))
+    if not seen:
+        warn("no citation found for the %s claim; the pin may be stale" % label)
+        continue
+    wrong = [(d, n, a) for d, n, a in seen if a != author]
+    if wrong:
+        for d, n, a in wrong:
+            bad("the %s claim cites [%d] (%s) in the %s; it should cite %s"
+                % (label, n, a, d, author))
+    else:
+        ok("%-32s cited as %s in all %d place(s)"
+           % (label, author, len(seen)))
+
 print("\n== summary ==")
 print("  %d failures, %d warnings" % (len(fails), len(warns)))
 sys.exit(1 if fails else 0)

@@ -54,11 +54,11 @@ DOCS = [
 
 FIGURES = {
     "Figure_1.png":  os.path.join(OUTPUTS, "viral_kinetics.png"),
-    "Figure_2.png":  os.path.join(OUTPUTS, "treatment_window.png"),
-    "Figure_3.png":  os.path.join(OUTPUTS, "organ_injury_heatmap.png"),
-    "Figure_4.png":  os.path.join(OUTPUTS, "duration_start_interaction.png"),
-    "Figure_5.png":  os.path.join(OUTPUTS, "identifiability_profile.png"),
-    "Figure_6.png":  os.path.join(OUTPUTS, "burnin_sensitivity.png"),
+    "Figure_2.png":  os.path.join(OUTPUTS, "identifiability_profile.png"),
+    "Figure_3.png":  os.path.join(OUTPUTS, "treatment_window.png"),
+    "Figure_4.png":  os.path.join(OUTPUTS, "organ_injury_heatmap.png"),
+    "Figure_5.png":  os.path.join(OUTPUTS, "burnin_sensitivity.png"),
+    "Figure_6.png":  os.path.join(OUTPUTS, "duration_start_interaction.png"),
     "Figure_S1.png": os.path.join(OUTPUTS, "pk_profiles.png"),
     "Figure_S2.png": os.path.join(OUTPUTS, "adaptive_immunity_heatmap.png"),
     "Figure_S3.png": os.path.join(SUPP_FIGS, "FigureS4_ribavirin_ablation.png"),

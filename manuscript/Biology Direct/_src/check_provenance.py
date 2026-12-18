@@ -22,11 +22,11 @@ REPO = os.path.dirname(os.path.dirname(PKG))
 # item -> (R script that writes it, output file it is built from or copied from)
 ITEMS = [
     ("Figure 1",  "R/run_pipeline.R",                 "outputs/viral_kinetics.png"),
-    ("Figure 2",  "R/run_pipeline.R",                 "outputs/treatment_window.png"),
-    ("Figure 3",  "R/plot_organ_heatmap.R",           "outputs/organ_injury_heatmap.png"),
-    ("Figure 4",  "R/duration_start_interaction.R",   "outputs/duration_start_interaction.png"),
-    ("Figure 5",  "R/identifiability_profile.R",      "outputs/identifiability_profile.png"),
-    ("Figure 6",  "R/burnin_sensitivity.R",           "outputs/burnin_sensitivity.png"),
+    ("Figure 2",  "R/identifiability_profile.R",      "outputs/identifiability_profile.png"),
+    ("Figure 3",  "R/run_pipeline.R",                 "outputs/treatment_window.png"),
+    ("Figure 4",  "R/plot_organ_heatmap.R",           "outputs/organ_injury_heatmap.png"),
+    ("Figure 5",  "R/burnin_sensitivity.R",           "outputs/burnin_sensitivity.png"),
+    ("Figure 6",  "R/duration_start_interaction.R",   "outputs/duration_start_interaction.png"),
     ("Figure S1", "R/run_pipeline.R",                 "outputs/pk_profiles.png"),
     ("Figure S2", "R/plot_adaptive_heatmap.R",        "outputs/adaptive_immunity_heatmap.png"),
     ("Figure S3", "R/ablation_analysis.R",
@@ -36,8 +36,8 @@ ITEMS = [
     ("Figure S6", "R/make_s7.R",                      "outputs/figure_S7_external_validation.png"),
 
     ("Table 1",   "R/run_pipeline.R",                 "outputs/clinical_endpoints.csv"),
-    ("Table 2",   "R/run_pipeline.R",                 "outputs/treatment_window.csv"),
-    ("Table 3",   "R/identifiability_profile.R",      "outputs/identifiability_profile.csv"),
+    ("Table 2",   "R/identifiability_profile.R",      "outputs/identifiability_profile.csv"),
+    ("Table 3",   "R/run_pipeline.R",                 "outputs/treatment_window.csv"),
     ("Table S1",  "R/run_pipeline.R",                 "outputs/parameter_table.csv"),
     ("Table S2",  "R/preexposure_analysis.R",         "outputs/preexposure_results.csv"),
     ("Table S4",  "R/gsa_prcc.R",                     "outputs/gsa_prcc.csv"),
