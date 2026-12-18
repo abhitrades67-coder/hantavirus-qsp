@@ -12,7 +12,7 @@ misses: that every table is actually ruled, that every embedded image is there,
 and that no document still carries a placeholder.
 
 Usage, from the repository root:
-    python "manuscript/Royal/_src/check_documents.py"
+    python "manuscript/Biology Direct/_src/check_documents.py"
 """
 import io
 import os
@@ -298,6 +298,86 @@ for label, author, pat in PINS:
     else:
         ok("%-32s cited as %s in all %d place(s)"
            % (label, author, len(seen)))
+
+
+# ---- cross-references to main display items, in either case ---------------
+# The Table S8 footnote read "table 3 and figure 5" in lower case. The
+# ascending-order guard above scans "Fig."/"Table" in the running text of the
+# manuscript only, so a lower-case reference, in the supplement, to a main
+# display item was invisible to it, and survived the renumbering that made it
+# wrong. Scan both documents, both cases, and bound the numbers.
+print("\n== cross-references to main figures and tables are in range ==")
+MAIN_FIGS, MAIN_TABS = 6, 3
+_man = io.open(os.path.join(SRC, "manuscript.md"), encoding="utf-8").read()
+_sup = io.open(os.path.join(SRC, "supplementary.md"), encoding="utf-8").read()
+xref_bad = False
+for doc, text in (("manuscript", _man), ("supplement", _sup)):
+    for m in re.finditer(r"(?<![A-Za-z])(figure|fig\.|table)\s+(\d{1,2})(?![\d.])",
+                         text, re.I):
+        word, num = m.group(1).lower(), int(m.group(2))
+        if re.match(r"\|\s*$", text[:m.start()].rsplit("\n", 1)[-1]):
+            continue                      # a value in a table cell, not a reference
+        limit = MAIN_TABS if word == "table" else MAIN_FIGS
+        kind = "table" if word == "table" else "figure"
+        if num > limit:
+            bad("%s refers to %s %d, but the manuscript has only %d %ss"
+                % (doc, kind, num, limit, kind))
+            xref_bad = True
+        elif m.group(1).islower() and doc == "supplement":
+            warn("%s refers to '%s %d' in lower case; check it still points "
+                 "at the intended item" % (doc, word, num))
+if not xref_bad:
+    ok("every cross-reference to a main figure or table is within range")
+
+# ---- figure scripts must read the live bibliography ----------------------
+# make_s7.R prints citation numbers inside Figure S6. It read the superseded
+# BMC draft, so the published artwork named Korva [26] and Rasche [25] while
+# this package numbers them [26] and [25] only by coincidence of the old list.
+print("\n== figure scripts read this package's bibliography ==")
+ROOT = os.path.dirname(os.path.dirname(PKG))
+_s7 = os.path.join(ROOT, "R", "make_s7.R")
+if os.path.exists(_s7):
+    src = io.open(_s7, encoding="utf-8", errors="replace").read()
+    paths = re.findall(r'file\.path\("manuscript",\s*"([^"]+)"', src)
+    stray = [q for q in paths if q != os.path.basename(PKG)]
+    if stray:
+        bad("make_s7.R reads the bibliography from %s, not %s"
+            % (", ".join(sorted(set(stray))), os.path.basename(PKG)))
+    else:
+        ok("make_s7.R reads %-21s bibliography" % os.path.basename(PKG))
+else:
+    warn("make_s7.R not found; skipped the bibliography-source check")
+
+# ---- the built parameter table must match the live model -----------------
+# Table S1 shipped "Calibrated ... Medium" for two ribavirin parameters that
+# model/parameters.R records as assumed and low, because parameter_table.csv
+# had not been regenerated since that edit.
+print("\n== table S1 matches model/parameters.R ==")
+_pt = os.path.join(ROOT, "outputs", "parameter_table.csv")
+_pr = os.path.join(ROOT, "model", "parameters.R")
+if os.path.exists(_pt) and os.path.exists(_pr):
+    if os.path.getmtime(_pt) < os.path.getmtime(_pr):
+        bad("outputs/parameter_table.csv is older than model/parameters.R; "
+            "table S1 may be stale. Rebuild it before building the tables")
+    else:
+        ok("parameter_table.csv is newer than parameters.R")
+    import csv as _csv
+    with io.open(_pt, encoding="utf-8-sig") as fh:
+        pt = {r["parameter"]: r for r in _csv.DictReader(fh)}
+    srcR = io.open(_pr, encoding="utf-8", errors="replace").read()
+    mism = []
+    for name, row in pt.items():
+        m = re.search(r'parameter="%s",.*?confidence="([a-z]+)"' % re.escape(name),
+                      srcR, re.S)
+        if m and m.group(1).lower() != row["confidence"].strip().lower():
+            mism.append("%s (%s in the table, %s in the code)"
+                        % (name, row["confidence"], m.group(1)))
+    if mism:
+        bad("confidence labels disagree with the model: " + "; ".join(mism[:5]))
+    else:
+        ok("all %d confidence labels agree with model/parameters.R" % len(pt))
+else:
+    warn("parameter_table.csv or parameters.R not found; skipped")
 
 print("\n== summary ==")
 print("  %d failures, %d warnings" % (len(fails), len(warns)))

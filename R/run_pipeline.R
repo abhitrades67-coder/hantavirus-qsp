@@ -1,4 +1,4 @@
-#' Hantavirus QSP Virtual Trial — Main Pipeline
+#' Hantavirus QSP Virtual Trial - Main Pipeline
 #'
 #' Runs the complete simulation pipeline:
 #'   1. Load parameters
@@ -125,7 +125,7 @@ main <- function() {
   # ---- 6. Generate figures ----
   message("\n[6/7] Generating figures...")
 
-  # 6a. Viral kinetics — use individual simulation data
+  # 6a. Viral kinetics - use individual simulation data
   # Re-run a small set for trajectory plots (5 patients per arm)
   # Simulate at fixed treatment start days (1–7) so panels are comparable
   message("  Generating trajectory data for plots...")
@@ -154,7 +154,7 @@ main <- function() {
   set.seed(99)
   plot_patients <- sample(pop$patient_id, 5)
 
-  # Placebo — no treatment start; labeled as day 0 for faceting
+  # Placebo - no treatment start; labeled as day 0 for faceting
   for (pid in plot_patients) {
     row    <- pop[pop$patient_id == pid, ]
     pars_i <- apply_vpop_to_model(row, pars)

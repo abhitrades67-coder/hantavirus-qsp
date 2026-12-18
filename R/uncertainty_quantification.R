@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# Uncertainty Quantification — Hantavirus QSP Model (clean rewrite)
+# Uncertainty Quantification - Hantavirus QSP Model (clean rewrite)
 # ============================================================================
 
 suppressPackageStartupMessages({

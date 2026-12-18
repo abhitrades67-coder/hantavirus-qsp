@@ -1,4 +1,4 @@
-# Hantavirus QSP Model — Ribavirin & Favipiravir
+# Hantavirus QSP Model - Ribavirin & Favipiravir
 
 A mechanistic **Quantitative Systems Pharmacology (QSP)** model of Hantavirus infection,
 innate immune response, endothelial dysfunction, organ-specific injury, and antiviral
@@ -64,22 +64,22 @@ supplementary material. The block above is a summary, not a substitute.
 | CD4 | CD4+ helper T cells | AU |
 | IgM | IgM antibodies | AU |
 | IgG | Neutralizing IgG antibodies | AU |
-| C_RBV | Ribavirin exposure (model-internal scale, NOT plasma — see below) | μg/mL |
+| C_RBV | Ribavirin exposure (model-internal scale, NOT plasma - see below) | μg/mL |
 | C_FAV_gut | Favipiravir gut compartment | mg |
 | C_FAV | Favipiravir plasma concentration | μg/mL |
 | C_FAVI_RTP | Favipiravir active metabolite (RTP) | μg/mL |
 | Hgb_drop | Hemoglobin drop (ribavirin toxicity) | g/dL |
 
-### Immune Module (v2 — expanded)
+### Immune Module (v2 - expanded)
 
 The immune module was upgraded from a 2-variable to a 6-variable model:
 
 - **NSs protein**: Hantavirus IFN antagonist that suppresses Type I IFN production
-- **Type I IFN (F_I)**: Antiviral — feeds back to reduce viral production via E_max model
+- **Type I IFN (F_I)**: Antiviral - feeds back to reduce viral production via E_max model
 - **NK cells**: Activated by infected cells and IFN-I; kill infected cells; produce IFN-γ
-- **Type II IFN (F_II)**: Pro-inflammatory — amplifies cytokine production
+- **Type II IFN (F_II)**: Pro-inflammatory - amplifies cytokine production
 - **C_pro**: Pro-inflammatory cytokines with Hill-2 auto-amplification (cytokine storm) and IL-10 suppression
-- **C_anti**: Anti-inflammatory cytokines (IL-10-like) — delayed resolution
+- **C_anti**: Anti-inflammatory cytokines (IL-10-like) - delayed resolution
 
 Key features:
 - Non-cytopathic infected cell clearance (δ_natural = 0.03/day, t½ ~23 days)
@@ -237,7 +237,7 @@ the others are minutes. `regen_all_aux.R` deletes the per-patient caches before
 it runs, so it re-simulates rather than re-emitting them; `regen_cached_figs.R`
 is the same cache-clearing step for the figure scripts alone and is redundant
 after `regen_all_aux.R`. `duration_start_interaction.R` caches to
-`outputs/duration_start_data.csv` and reloads it if present — delete that file
+`outputs/duration_start_data.csv` and reloads it if present - delete that file
 to force re-simulation.
 
 > Note: `R/sensitivity_analysis.R` and `R/uncertainty_quantification.R` must be
@@ -299,15 +299,15 @@ plot_viral_kinetics(sim, outfile = "outputs/viral_kinetics.png")
 
 ### Treatment Arms
 
-1. **Placebo** — Supportive care only
-2. **Ribavirin** — IV HFRS regimen (Huggins et al.):
+1. **Placebo** - Supportive care only
+2. **Ribavirin** - IV HFRS regimen (Huggins et al.):
    - Loading: 33 mg/kg IV
    - Days 1–4: 16 mg/kg q6h
    - Days 5–10: 8 mg/kg q8h
-3. **Favipiravir** — Oral standard regimen:
+3. **Favipiravir** - Oral standard regimen:
    - Day 1: 1600 mg BID
    - Days 2–15: 600 mg BID
-4. **Combination** — Both drugs at above doses
+4. **Combination** - Both drugs at above doses
 
 ### Simulation Scenarios
 
@@ -322,12 +322,12 @@ plot_viral_kinetics(sim, outfile = "outputs/viral_kinetics.png")
 | Age | Normal(45, 15) | [18, 80] |
 | Body weight | Normal(75, 12) kg | [40, 120] |
 | eGFR | Normal(90, 25) mL/min | [15, 150] |
-| Time to treatment | Uniform(1, 7) days | — |
+| Time to treatment | Uniform(1, 7) days | - |
 | Initial viral load | LogNormal(log(100), 1) | [10, 10000] |
 | Immune strength | LogNormal(0, 0.3) | [0.1, 5] |
 | Endothelial sensitivity | LogNormal(0, 0.3) | [0.1, 5] |
 | Baseline platelets | Normal(250k, 50k) | [100k, 400k] |
-| Syndrome | 60% HFRS / 40% HCPS | — |
+| Syndrome | 60% HFRS / 40% HCPS | - |
 
 ## Output Files
 
@@ -353,11 +353,11 @@ See `outputs/parameter_table.csv` for the complete parameter table with:
 - Confidence rating (high / medium / low)
 
 Key references:
-- Huggins et al. — Ribavirin in HFRS (J. Infect. Dis., 1991)
-- Furuta et al. — Favipiravir (T-705), broad-spectrum viral RdRp inhibitor (Proc. Jpn. Acad. Ser. B, 2017)
-- Safronetz et al. — Favipiravir against hantaviruses (Antimicrob. Agents Chemother., 2013)
-- Williams et al. — Zoonotic spillover & rodent-borne RNA viruses (Viruses, 2021)
-- KDIGO — AKI staging criteria
+- Huggins et al. - Ribavirin in HFRS (J. Infect. Dis., 1991)
+- Furuta et al. - Favipiravir (T-705), broad-spectrum viral RdRp inhibitor (Proc. Jpn. Acad. Ser. B, 2017)
+- Safronetz et al. - Favipiravir against hantaviruses (Antimicrob. Agents Chemother., 2013)
+- Williams et al. - Zoonotic spillover & rodent-borne RNA viruses (Viruses, 2021)
+- KDIGO - AKI staging criteria
 
 ## Model Limitations
 
@@ -366,7 +366,7 @@ Key references:
 2. **Composite cytokines**: C_pro is a composite variable, not individual cytokines
    (IL-6, TNF-α, etc.).
 3. **Reduced immune representation**: Adaptive immunity (CD4⁺/CD8⁺ T cells, IgM, IgG) is
-   included but simplified — CD8⁺ cytotoxicity uses a two-pool maturation chain rather than
+   included but simplified - CD8⁺ cytotoxicity uses a two-pool maturation chain rather than
    full clonal/repertoire dynamics, antibodies are lumped into IgM and IgG, and NK cells
    are a single activation variable.
 4. **Single-strain model**: Does not distinguish between Hantaan, Dobrava,

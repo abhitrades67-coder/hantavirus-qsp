@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# Identifiability ridge and humoral-strength scans — Hantavirus QSP Model
+# Identifiability ridge and humoral-strength scans - Hantavirus QSP Model
 # ============================================================================
 # Produces the two analyses that are reported as tables but had no generating
 # script in this repository:

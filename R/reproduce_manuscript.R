@@ -12,12 +12,16 @@
 #'
 #' After it finishes, build the documents:
 #'
-#'     python manuscript/Royal/_src/build_tables.py
-#'     python manuscript/Royal/_src/build.py
-#'     python manuscript/Royal/_src/check_numbers.py
-#'     python manuscript/Royal/_src/finalise_counts.py
-#'     python manuscript/Royal/_src/check_package.py
-#'     python manuscript/Royal/_src/check_provenance.py
+#'     python "manuscript/Biology Direct/_src/build_tables.py"
+#'     python "manuscript/Biology Direct/_src/build.py"
+#'     python "manuscript/Biology Direct/_src/check_numbers.py"
+#'     python "manuscript/Biology Direct/_src/finalise_counts.py"
+#'     python "manuscript/Biology Direct/_src/check_package.py"
+#'     python "manuscript/Biology Direct/_src/check_provenance.py"
+#'     python "manuscript/Biology Direct/_src/check_documents.py"
+#'
+#' The order matters: build_tables.py writes the table bodies that build.py
+#' inserts, so running build.py first ships the previous run's tables.
 #'
 #' To redraw the trajectory figures alone, after a label or axis change, run
 #' R/regen_trajectory_figures.R instead. It reads the saved population back and

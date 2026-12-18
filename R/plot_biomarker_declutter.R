@@ -1,4 +1,4 @@
-#' Biomarker Trajectories — Decluttered
+#' Biomarker Trajectories - Decluttered
 #'
 #' Option B: Facet by treatment day. 3 biomarkers (rows) × 7 days (cols) = 21 panels.
 #'   Each panel shows 4 trajectories (placebo + 3 active arms).

@@ -36,7 +36,7 @@ build_initial_state <- function(pars) {
   }
 
   # Baseline adaptive levels at symptom onset.
-  # CD8_N (naive) starts with a small resident population — these are the
+  # CD8_N (naive) starts with a small resident population - these are the
   # antigen-inexperienced precursors. CD8_E (effector) starts at zero because
   # effectors only appear after CD8_N are primed and mature (k_mat = 0.14/day,
   # ~7-day delay). Placing the baseline in CD8_N instead of CD8_E prevents
@@ -468,7 +468,7 @@ simulate_patient_presymptomatic <- function(pars, arm, t_exposure = 0,
   source("model/parameters.R")
   source("R/pk_models.R")
 
-  # Start directly from infection state — no drug-free burn-in
+  # Start directly from infection state - no drug-free burn-in
   times <- seq(0, t_end, by = dt)
   y0    <- build_initial_state(pars)
 

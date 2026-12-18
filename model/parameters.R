@@ -35,8 +35,9 @@ get_parameters <- function() {
   # effective clearance rate. Do not report it as R0.
   # establishment index = beta * T_0 * p / c = 1e-7 * 1e6 * 100 / 3 = 3.33 /day.
   # Single-patient placebo mortality is set by the HFRS mortality weights below,
-  # not by beta: placebo mortality varies by less than 0.2 percentage points
-  # across the whole range of beta over which infection establishes.
+  # not by beta: placebo mortality varies by about 0.5 percentage points
+  # (8.09% to 8.59%) across the whole range of beta over which infection
+  # establishes. See outputs/identifiability_profile.csv, beta rows.
   pars$beta      <- 1.0e-7       # mL/copy/day      # Infection rate constant
   pars$p         <- 100          # copies/cell/day  # Viral production rate
   pars$c         <- 3            # /day             # Viral clearance rate
@@ -135,7 +136,7 @@ get_parameters <- function() {
 
   # CD8+ cytotoxic T cells: DELAYED activation via maturation chain
   # CD8_N (primed) → CD8_E (effector) with ~7 day delay
-  # (PMID: 19072554, 18814258, 21525363)
+  # (PMID: 19072554, 18814258, 21795350)
   pars$k_CD8_I    <- 5.0           # AU/day           CD8 priming by infected cells (upscaled for delay chain)
   pars$K_CD8_I    <- 1000          # cells            CD8 activation saturation (I) (balanced for low-antigen priming)
   pars$k_CD8_F    <- 3.0           # AU/day           CD8 priming by IFN-I (upscaled for delay chain)
@@ -167,7 +168,7 @@ get_parameters <- function() {
   pars$k_switch   <- 0.05          # /day             IgM→IgG class switch rate
   pars$d_IgG      <- 0.033         # /day             IgG decay (t1/2 ~ 21d)
   # Antigen-driven IgG: direct class-switch from infected cell + CD4 help
-  # Complements IgM-dependent pathway — captures germinal center kinetics
+  # Complements IgM-dependent pathway - captures germinal center kinetics
   # where antigen persistence drives ongoing class-switch recombination
   pars$k_IgG_direct <- 0.02        # /day             Antigen-driven IgG production
   pars$K_IgG       <- 500          # cells            Antigen half-max for IgG
@@ -185,7 +186,7 @@ get_parameters <- function() {
   # Platelet production balances natural loss at the clinical baseline:
   # disease-free steady state = k_PLT_prod / k_PLT_loss = 25000 / 0.1 = 250,000/uL.
   # (Prior value 3500 collapsed the disease-free baseline to 35,000/uL and drove
-  # the disease nadir to ~1,100/uL — a calibration bug fixed 2026-06-03.)
+  # the disease nadir to ~1,100/uL - a calibration bug fixed 2026-06-03.)
   pars$k_PLT_prod  <- 25000      # platelets/uL/day # Platelet production rate (balances baseline)
   pars$k_PLT_loss  <- 0.1        # /day             # Platelet natural loss
   # Consumption reduced 0.01 -> 0.002 so the placebo nadir lands in the
@@ -294,14 +295,14 @@ get_parameters <- function() {
   pars$rbv_recovery_scale <- 1.0 # dimensionless    # Scale for RBV organ recovery enhancement
 
   # ===========================================================================
-  # 8. CLINICAL ENDPOINT THRESHOLDS — syndrome-specific half-saturation model
+  # 8. CLINICAL ENDPOINT THRESHOLDS - syndrome-specific half-saturation model
   # ===========================================================================
   # Half-saturation constants for mortality risk components
   pars$K50       <- 30           # K value for 50% renal mortality risk contribution
   pars$L50       <- 100          # L value for 50% lung mortality risk contribution
   pars$C50       <- 300          # C_pro value for 50% cytokine mortality risk contribution
 
-  # Dialysis / ECMO half-saturation constants — DECOUPLED from the mortality
+  # Dialysis / ECMO half-saturation constants - DECOUPLED from the mortality
   # K50/L50 (added 2026-06-03). Previously dialysis/ECMO reused K50=30 and
   # L50=100, which forced placebo rates of ~64% for both. Separate, higher
   # thresholds give clinically plausible and differentiated placebo rates
@@ -337,7 +338,7 @@ get_parameters <- function() {
   # reproduce ~40% placebo mortality and delivered 26%, so it was never a
   # calibrated arm of this model. This analysis is HFRS-only.
 
-  # AUC-based mortality components — captures cumulative organ injury burden
+  # AUC-based mortality components - captures cumulative organ injury burden
   # (not just peak severity). This makes treatment-accelerated recovery
   # translate to mortality benefit. AUC units are day·AU. Weights are
   # normalized so that peak + AUC contributions sum appropriately.
@@ -492,7 +493,7 @@ build_parameter_table <- function(pars = get_parameters()) {
   tbl <- rbind(tbl, data.frame(parameter="K_CD8_F", value=20, units="AU",
     description="CD8 activation saturation (F_I), lowered for low-antigen priming", source="Calibrated (prevents viral rebound)", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="k_mat", value=0.14, units="/day",
-    description="CD8_N to CD8_E maturation rate (delay ~7d)", source="PMID:21525363 (T cell expansion kinetics)", confidence="medium"))
+    description="CD8_N to CD8_E maturation rate (delay ~7d)", source="Assumed (sets the maturation delay; no measured rate constant)", confidence="low"))
   tbl <- rbind(tbl, data.frame(parameter="d_CD8_N", value=0.05, units="/day",
     description="Primed CD8 decay (t1/2 ~14d)", source="General viral immunology", confidence="low"))
   tbl <- rbind(tbl, data.frame(parameter="d_CD8_E", value=0.10, units="/day",
@@ -646,7 +647,7 @@ build_parameter_table <- function(pars = get_parameters()) {
     description="C_pro AUC for 50% cytokine risk", source="Assumed", confidence="low"))
 
   # get_parameters() is the SINGLE SOURCE OF TRUTH for parameter values. The
-  # value= literals in the rows above are legacy placeholders only — they are
+  # value= literals in the rows above are legacy placeholders only - they are
   # NOT authoritative. We discard them here and re-populate every value directly
   # from get_parameters(), so the exported table can never drift from the model.
   tbl$value <- NA_real_

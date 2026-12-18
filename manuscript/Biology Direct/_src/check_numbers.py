@@ -44,6 +44,18 @@ MAN = io.open(os.path.join(HERE, "manuscript.md"), encoding="utf-8").read()
 BODY = MAN.split("## References")[0]
 
 
+def says_anywhere(fragment, label):
+    """As says(), but searches the whole document, captions and table
+    footnotes included. Those sit after "## References" in the source, so
+    says() never saw them; a wrong citation in a figure legend survived
+    every run of this checker until it was found by hand."""
+    if fragment in MAN:
+        print("  ok    %-46s %s" % (label, fragment[:76]))
+    else:
+        fails.append(label)
+        print("  FAIL  %-46s not in the document: %s" % (label, fragment[:76]))
+
+
 def says(fragment, label):
     """The manuscript must contain this exact fragment."""
     if fragment in BODY:
@@ -454,7 +466,7 @@ says("constant between %s and %s"
      "infection rate span")
 allr = [x for v in by.values() for x in v]
 says("benefits from %d%% to %d%%"
-     % (math.floor(min(allr)), math.ceil(max(allr))), "overall span")
+     % (round(min(allr)), round(max(allr))), "overall span")
 
 # ------------------------------------------- the joint region, all at once
 print("\n== all parameters at once ==")
@@ -474,9 +486,16 @@ says("interquartile range of %s to %s and a median of %s"
 says("and %s to %s across %d jointly varied designs"
      % (pc(J["rrr_min"]), pc(J["rrr_max"]), J["n_consistent"]),
      "abstract joint span and count")
-says("spanning %d%% to %d%% when parameters are varied singly"
-     % (math.floor(min(allr)), math.ceil(max(allr))),
+# Round, do not ceil. math.ceil turned a sampled maximum of 98.09% into a
+# reported 99%, which overstated the widest single-parameter span by almost a
+# point and disagreed with table 2, which prints 98.1 for the same quantity.
+says("spanning %d%% to %d%% singly"
+     % (round(min(allr)), round(max(allr))),
      "abstract single-parameter span")
+# The same span is restated in the discussion; both must agree.
+says("consistent with a %d%% reduction and with a %d%% one."
+     % (round(min(allr)), round(max(allr))),
+     "discussion single-parameter span")
 
 # --------------------------------------------------- global sensitivity
 print("\n== global sensitivity ==")
@@ -507,7 +526,28 @@ if oc:
     says("viral production (−%.2f), infectivity (−%.2f) and clearance (+%.2f)"
          % (abs(prcc[(oc, "p")]), abs(prcc[(oc, "beta")]), prcc[(oc, "c")]),
          "RRR drivers")
-    says("survived adjustment at −%.2f" % abs(prcc[(oc, "EC50_FAV")]),
+    # The previous check asserted the phrase "survived adjustment at -0.03"
+    # and a magnitude only, so it passed while the text claimed significance
+    # for a parameter whose adjusted p is 0.55. Test the adjusted p as well.
+    padj = {(r["outcome"], r["parameter"]): num(r["p_adj"])
+            for r in rd("gsa_prcc.csv")
+            if r.get("p_adj") not in (None, "", "NA")}
+    DRUG = ("EC50_F", "EC50_FAV", "EC50_RBV", "Emax_FAV", "Emax_RBV", "CL_RBV")
+    surviving = [d for d in DRUG
+                 if (oc, d) in padj and padj[(oc, d)] < 0.05]
+    if surviving:
+        fails.append("no PD parameter survives adjustment")
+        print("  FAIL  %-46s significant after adjustment: %s"
+              % ("no PD parameter survives adjustment", ", ".join(surviving)))
+    else:
+        print("  ok    %-46s none of %d has adjusted p < 0.05"
+              % ("no PD parameter survives adjustment", len(DRUG)))
+    says("none of which survived adjustment", "no PD significance claimed")
+    says("half-maximal concentration at −%.2f (adjusted *p* = %.2f)"
+         % (abs(prcc[(oc, "EC50_F")]), padj[(oc, "EC50_F")]),
+         "largest PD coefficient")
+    says("half-maximal concentration reached −%.2f (adjusted *p* = %.2f)"
+         % (abs(prcc[(oc, "EC50_FAV")]), padj[(oc, "EC50_FAV")]),
          "favipiravir EC50")
 
 # ------------------------------------------------------------- limitations

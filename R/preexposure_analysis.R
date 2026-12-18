@@ -23,9 +23,14 @@ source("R/simulate_trial.R")
 pars <- get_parameters()
 
 # Post-exposure treatment days (post-infection)
-# Day 0 = immediate PEP at exposure
-# Day 5 = treatment at symptom onset (equivalent to current "Day 1" post-symptom)
+# Day 0 = immediate PEP at exposure. Every day scanned here falls before symptom
+# onset, which the model places at pars$symptom_onset_day.
 pep_days <- 0:5
+
+# Horizon measured from exposure. Kept at 26 days so the reported numbers are
+# unchanged; the label below states how much of it falls after symptom onset
+# rather than asserting a 21-day post-onset follow-up.
+PEP_T_END <- 26
 
 # Treatment arms
 arms <- c("placebo", "ribavirin", "favipiravir", "combination")
@@ -41,7 +46,8 @@ cat(sprintf("Treatment days post-exposure: %s\n", paste(pep_days, collapse = ", 
 cat(sprintf("Treatment arms: %s\n", paste(arms, collapse = ", ")))
 cat(sprintf("Disease establishment threshold: V_peak > %.0e copies/mL\n",
             V_ESTABLISH_THRESHOLD))
-cat(sprintf("Simulation length: 26 days (5-day incubation + 21-day follow-up)\n\n"))
+cat(sprintf("Simulation length: %d days from exposure; symptom onset is model day %g, leaving %g days after onset\n\n",
+            PEP_T_END, pars$symptom_onset_day, PEP_T_END - pars$symptom_onset_day))
 
 # Run analysis
 results <- data.frame(
@@ -69,7 +75,7 @@ for (arm in arms) {
       pars       = pars,
       arm        = arm,
       t_exposure = pep_day,
-      t_end      = 26,
+      t_end      = PEP_T_END,
       dt         = 0.1
     )
 
@@ -221,7 +227,7 @@ write.csv(results, "outputs/preexposure_results.csv", row.names = FALSE)
 # Write summary text
 sink("outputs/preexposure_summary.txt")
 cat("============================================================\n")
-cat("  HANTAVIRUS QSP — POST-EXPOSURE PROPHYLAXIS ANALYSIS\n")
+cat("  HANTAVIRUS QSP - POST-EXPOSURE PROPHYLAXIS ANALYSIS\n")
 cat("============================================================\n\n")
 cat(sprintf("Date: %s\n", Sys.Date()))
 cat(sprintf("Treatment days: %s (post-exposure)\n", paste(pep_days, collapse = ", ")))
@@ -309,8 +315,8 @@ p_pep <- ggplot2::ggplot(plot_dat, ggplot2::aes(
     x = "Prophylaxis start day (days after exposure)",
     y = expression("Peak viral load (copies " * ml^-1 * ")"),
     title = "Post-exposure prophylaxis: peak viral load by start day",
-    subtitle = sprintf("%d of %d scenarios completed; symptom onset is model day 5",
-                       nrow(plot_dat), nrow(results))) +
+    subtitle = sprintf("%d of %d scenarios completed; symptom onset is model day %g",
+                       nrow(plot_dat), nrow(results), pars$symptom_onset_day)) +
   ggplot2::theme_minimal(base_size = 13) +
   ggplot2::theme(
     panel.grid.minor = ggplot2::element_blank(),

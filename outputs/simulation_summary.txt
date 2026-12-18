@@ -1,8 +1,8 @@
 ============================================================
-  HANTAVIRUS QSP VIRTUAL TRIAL — SIMULATION SUMMARY
+  HANTAVIRUS QSP VIRTUAL TRIAL - SIMULATION SUMMARY
 ============================================================
 
-Date: 2026-12-17
+Date: 2026-12-18
 Patients per arm: 200
 Arms: placebo, ribavirin, favipiravir, combination
 

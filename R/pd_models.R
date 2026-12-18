@@ -1,4 +1,4 @@
-#' Pharmacodynamic Models — Antiviral Effect and Combination
+#' Pharmacodynamic Models - Antiviral Effect and Combination
 #'
 #' Emax models for Ribavirin and Favipiravir, Bliss independence,
 #' synergy interaction, and clinical endpoint functions.
@@ -44,8 +44,8 @@ bliss_combination <- function(E1, E2) {
 
 #' Synergy-adjusted combination effect
 #'
-#' psi_combo = psi * E1 * E2 (additional synergistic effect)
-#' Total effect = E_Bliss + psi_combo (capped at 1)
+#' Total effect = 1 - (1 - E1)(1 - E2)(1 - psi * E1 * E2), capped at 1.
+#' This matches the rule applied to viral production in hantavirus_qsp_ode().
 #'
 #' @param E1 Effect of drug 1
 #' @param E2 Effect of drug 2
@@ -123,7 +123,7 @@ extract_endpoints_from_simulation <- function(sim_output, pars, syndrome = "HFRS
   C_pro     <- max(sim_output$C_pro, na.rm = TRUE)
   C_pro_max <- max(sim_output$C_pro, na.rm = TRUE)
 
-  # AUC of organ injury — trapezoidal integration
+  # AUC of organ injury - trapezoidal integration
   t  <- sim_output$time
   K_auc  <- auc_trapezoidal(t, sim_output$K)
   L_auc  <- auc_trapezoidal(t, sim_output$L)

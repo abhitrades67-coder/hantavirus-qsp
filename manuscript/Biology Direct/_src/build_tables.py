@@ -191,8 +191,12 @@ def table_gsa():
         blocks.append("| Parameter | Coefficient | Adjusted *p* |")
         blocks.append("|---|---|---|")
         for r in sel:
-            blocks.append("| %s | %+.3f | %.2g |" %
-                          (r["parameter"], float(r["prcc"]), float(r["p_adj"])))
+            # An adjusted p that underflows to 0.0 in double precision must not
+            # be printed as an exact zero, which is not an attainable p-value.
+            padj = float(r["p_adj"])
+            padj_s = "< 1e-300" if padj <= 0.0 else "%.2g" % padj
+            blocks.append("| %s | %+.3f | %s |" %
+                          (r["parameter"], float(r["prcc"]), padj_s))
         blocks.append("")
     return "\n".join(blocks), n
 

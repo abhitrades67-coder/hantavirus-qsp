@@ -219,8 +219,8 @@ p1 <- ggplot2::ggplot(plot_dat, ggplot2::aes(
   ggplot2::labs(
     x = "Course duration (days)", y = "Mortality (%)",
     colour = "Treatment start",
-    title = "(a) Mortality depends jointly on when treatment starts and how long it runs",
-    subtitle = "Dashed line = placebo. 42-day horizon. Earlier starts need longer courses.") +
+    title = "(a) Mortality at 42 days by course duration and treatment start day",
+    subtitle = "Dashed line = placebo. Start day sets the outcome; course length changes it very little.") +
   theme_qsp()
 
 p2 <- ggplot2::ggplot(plot_dat, ggplot2::aes(
@@ -236,7 +236,7 @@ p2 <- ggplot2::ggplot(plot_dat, ggplot2::aes(
   ggplot2::labs(
     x = "Course duration (days)", y = "Day of peak renal injury",
     colour = "Treatment start",
-    title = "(b) The injury peak tracks the end of dosing",
+    title = "(b) Day of peak renal injury by course duration and treatment start day",
     subtitle = "Dotted line = the 21-day observation window used in the main analysis") +
   theme_qsp()
 

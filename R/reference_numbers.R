@@ -13,7 +13,7 @@
 #'   n <- reference_numbers(list(korva = c("Korva", "2013")))
 #'   sprintf("(Korva 2013 [%d])", n[["korva"]])
 reference_numbers <- function(keys,
-                              path = file.path("manuscript", "Royal", "_src",
+                              path = file.path("manuscript", "Biology Direct", "_src",
                                                "manuscript.md.in")) {
   if (!file.exists(path)) {
     stop("cannot find the manuscript source at ", path,

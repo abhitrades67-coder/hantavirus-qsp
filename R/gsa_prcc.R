@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# Global Sensitivity Analysis (LHS + PRCC) — Hantavirus QSP Model
+# Global Sensitivity Analysis (LHS + PRCC) - Hantavirus QSP Model
 # ============================================================================
 # Latin Hypercube Sampling over the uncertain mechanistic/PD parameters
 # (log-uniform, confidence-tiered ranges) with Partial Rank Correlation

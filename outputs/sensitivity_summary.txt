@@ -1,7 +1,7 @@
 ============================================================
-  LOCAL SENSITIVITY ANALYSIS — HANTAVIRUS QSP MODEL
+  LOCAL SENSITIVITY ANALYSIS - HANTAVIRUS QSP MODEL
 ============================================================
-Date: 2026-12-17
+Date: 2026-12-18
 Perturbations: ±10, 25, 50%
 Arms: placebo, ribavirin
 Syndrome: HFRS

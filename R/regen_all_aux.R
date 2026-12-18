@@ -8,7 +8,7 @@ scripts <- c(
   "R/plot_adaptive_heatmap.R",     # Figure 4 + adaptive_peak_data.csv (adaptive % of placebo)
   "R/plot_adaptive_peak_by_day.R", # Figure 5 (adaptive peak by day)
   "R/plot_adaptive_by_day.R",      # adaptive_immunity_by_day.png (trajectories by start day)
-  "R/plot_biomarker_declutter.R",  # Figure 6 (biomarker delta — PLT changed)
+  "R/plot_biomarker_declutter.R",  # Figure 6 (biomarker delta - PLT changed)
   "R/preexposure_analysis.R",      # Figure 7 + preexposure_results.csv / summary (PEP)
   "R/ablation_analysis.R",         # Figures S3/S4 + ablation_summary.csv
   "R/sensitivity_analysis.R",      # tornado plots + sensitivity_summary.txt

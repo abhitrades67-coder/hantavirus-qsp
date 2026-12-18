@@ -175,7 +175,7 @@ treatment_line <- data.frame(
 
 # Individual trajectories: downsample for visual clarity (show every 5th)
 individual_ids <- sort(unique(vpc_all$sample_id))
-# Show a subset to avoid overplotting — every Nth trajectory
+# Show a subset to avoid overplotting - every Nth trajectory
 show_every <- max(1, floor(length(individual_ids) / 15))
 show_ids <- individual_ids[seq(1, length(individual_ids), by = show_every)]
 
@@ -253,7 +253,7 @@ p <- ggplot() +
     axis.text.y = element_text(size = 10)
   ) +
   labs(
-    title = "Visual Predictive Check — Viral Load Trajectories",
+    title = "Visual Predictive Check - Viral Load Trajectories",
     subtitle = sprintf("N = %d Monte Carlo parameter sets | Shaded: 5th-95th percentile prediction band | Gray lines: individual simulations",
                        N_SAMPLES)
   )

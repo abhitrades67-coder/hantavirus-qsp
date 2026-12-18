@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# Local Sensitivity Analysis — Hantavirus QSP Model
+# Local Sensitivity Analysis - Hantavirus QSP Model
 # ============================================================================
 #
 # Perturbs key parameters by ±10%, ±25%, ±50% and computes normalized
@@ -9,9 +9,9 @@
 # Usage: Rscript R/sensitivity_analysis.R
 #
 # Outputs:
-#   outputs/sensitivity_local.csv       — full results table
-#   outputs/sensitivity_tornado.png     — tornado plot (V_peak & mortality)
-#   outputs/sensitivity_summary.txt     — ranked parameter summary
+#   outputs/sensitivity_local.csv       - full results table
+#   outputs/sensitivity_tornado.png     - tornado plot (V_peak & mortality)
+#   outputs/sensitivity_summary.txt     - ranked parameter summary
 # ============================================================================
 
 suppressPackageStartupMessages({
@@ -308,7 +308,7 @@ p_combined <- ggplot(
   labs(
     x = "|Normalized sensitivity coefficient|",
     y = "Parameter",
-    title = "Local Sensitivity Analysis — Hantavirus QSP Model",
+    title = "Local Sensitivity Analysis - Hantavirus QSP Model",
     subtitle = "Absolute sensitivity at ±50% perturbation for V_peak and Mortality",
     fill = "Arm"
   ) +
@@ -338,7 +338,7 @@ summary_m <- tornado_data %>%
 sink(file.path(out_dir, "sensitivity_summary.txt"))
 
 cat("============================================================\n")
-cat("  LOCAL SENSITIVITY ANALYSIS — HANTAVIRUS QSP MODEL\n")
+cat("  LOCAL SENSITIVITY ANALYSIS - HANTAVIRUS QSP MODEL\n")
 cat("============================================================\n")
 cat(sprintf("Date: %s\n", Sys.Date()))
 cat(sprintf("Perturbations: ±%s%%\n", paste(perturbation_pcts, collapse = ", ")))

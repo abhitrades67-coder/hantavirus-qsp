@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# Numerical identifiability profile — Hantavirus QSP Model
+# Numerical identifiability profile - Hantavirus QSP Model
 # ============================================================================
 # The analytic ridge (R/identifiability_and_humoral.R) exhibits one direction
 # in parameter space along which every calibration-visible quantity is

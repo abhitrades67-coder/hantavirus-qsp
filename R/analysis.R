@@ -514,7 +514,7 @@ write_simulation_summary <- function(trial_output, window_data,
 
   lines <- character()
   lines <- c(lines, "=" %s+% paste(rep("=", 59), collapse = ""))
-  lines <- c(lines, "  HANTAVIRUS QSP VIRTUAL TRIAL — SIMULATION SUMMARY")
+  lines <- c(lines, "  HANTAVIRUS QSP VIRTUAL TRIAL - SIMULATION SUMMARY")
   lines <- c(lines, "=" %s+% paste(rep("=", 59), collapse = ""))
   lines <- c(lines, "")
   lines <- c(lines, sprintf("Date: %s", Sys.Date()))

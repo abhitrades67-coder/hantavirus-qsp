@@ -55,7 +55,7 @@ hantavirus_qsp_ode <- function(t, y, pars) {
     psi_combo <- psi * E_RBV * E_FAV
 
     # Ribavirin immunomodulatory effect (reduces cytokine storm independently
-    # of antiviral activity — consistent with RBV effects on T-cell response)
+    # of antiviral activity - consistent with RBV effects on T-cell response)
     rbv_immuno_factor <- if ("rbv_immuno_scale" %in% names(pars)) rbv_immuno_scale else 1.0
     E_RBV_immuno <- if (C_RBV > 0) {
       rbv_immuno_factor * 0.9 * C_RBV / (2 + C_RBV)
@@ -110,7 +110,7 @@ hantavirus_qsp_ode <- function(t, y, pars) {
              (1 - E_RBV) * (1 - E_FAV) * (1 - psi_combo) -
            c * V - k_neut_IgM * IgM * V - k_neut_IgG * IgG * V
     # Antibody neutralization: stoichiometric binding (IgM + IgG).
-    # No catalytic enhancement — the prior (1 + IgG/50) term was removed
+    # No catalytic enhancement - the prior (1 + IgG/50) term was removed
     # because it caused over-clearance at high IgG levels seen in placebo.
 
     # --- NSs protein (hantavirus IFN antagonist) ---
@@ -178,15 +178,17 @@ hantavirus_qsp_ode <- function(t, y, pars) {
     # Antigen signal → CD8_N (primed pool) → CD8_E (effector pool)
     # This captures the 7-day biological lag: DC antigen presentation →
     # lymph node priming → clonal expansion → tissue migration
-    # (PMID: 19072554, 18814258, 21525363)
+    # (PMID: 19072554, 18814258, 21795350)
     #
     # CD8_N: antigen-primed cells accumulating in lymph nodes
     # CD8_E: expanded effector cells that migrate to tissue and kill
     #
     # The maturation chain acts as a gamma-distributed delay (shape=2),
-    # producing CD8_E peak at day 14-21 — consistent with literature
-    # reporting PUUV-specific CD8+ cells encompassing up to 50% of
-    # blood CD8+ T cells during weeks 2-3 (PMID: 21525363).
+    # producing a CD8_E peak at day 14-21. Lindgren et al. report PUUV-specific
+    # effector CD8+ cells reaching up to 50% of blood CD8+ T cells, but peaking
+    # early after symptom onset and then contracting (PMID: 21795350), so the
+    # modelled peak is late against those data. This is reported as a
+    # limitation rather than treated as agreement.
     CD4_help <- 1 + alpha_CD4_help * CD4 / (K_CD4_help + CD4)
     CD8_prime_I <- if (I > 0) k_CD8_I * I / (K_CD8_I + I) * CD4_help else 0
     CD8_prime_F <- if (F_I > 0) k_CD8_F * F_I / (K_CD8_F + F_I) * CD4_help else 0

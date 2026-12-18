@@ -17,7 +17,7 @@ for (f in stale_caches) {
 
 scripts <- c(
   "R/plot_organ_heatmap.R",     # Figure 3 + fresh organ_peak_data.csv (organ % of placebo)
-  "R/plot_biomarker_declutter.R", # Figure 6 (biomarker delta — fresh PLT)
+  "R/plot_biomarker_declutter.R", # Figure 6 (biomarker delta - fresh PLT)
   "R/plot_adaptive_heatmap.R"   # Figure 4 + fresh adaptive_peak_data.csv (adaptive % of placebo)
 )
 for (s in scripts) {
