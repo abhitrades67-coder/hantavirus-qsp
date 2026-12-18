@@ -193,9 +193,10 @@ def rrr(arm, day):
     return num(win[(arm, day)]["RRR"])
 
 
-says("combination mortality was %s, a %s relative reduction"
-     % (pc(mort("combination", 1)), pc(rrr("combination", 1))),
-     "combination day 1")
+says("combination mortality was %s," % pc(mort("combination", 1)),
+     "combination day 1 mortality")
+says("%s relative reduction" % pc(rrr("combination", 1)),
+     "combination day 1 reduction")
 says("falling to %s (%s) by day 4"
      % (pc(mort("combination", 4)), pc(rrr("combination", 4))),
      "combination day 4")
@@ -540,8 +541,8 @@ s3("$%.2f \\times 10^{7}$ copies" % (D["V_peak"] / 1e7), "peak viraemia")
 s3(pc(D["mortality_pct"]), "placebo mortality")
 s3(pc(D["dialysis_pct"]), "dialysis requirement")
 s3("%.1f g dl" % D["Hgb_drop_ribavirin_day1"], "haemoglobin decline")
-s3("$%.2f \\times 10^{6}$ copies ml$^{-1}$ still present at day 21"
-   % (D["V_day21"] / 1e6), "viraemia at day 21")
+s3("%.1f copies ml$^{-1}$ remaining at day 21"
+   % D["V_day21"], "viraemia at day 21")
 s3("falling below $10^{4}$ on day %.1f" % D["t_V_below_1e4"],
    "viraemia below threshold")
 s3("| Day %.1f |" % D["t_CD8_E_peak"], "CD8 peak timing")
