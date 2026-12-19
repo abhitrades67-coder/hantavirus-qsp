@@ -61,14 +61,34 @@ T = {n: text_of(n) for n in DOCS}
 MAN, SUP, TP, CL = (T["Manuscript.docx"], T["Supplementary_Material.docx"],
                     T["Title_Page.docx"], T["Cover_Letter.docx"])
 
+def style_borders(name):
+    """styleId -> how many 'single' edges that style's tblBorders defines."""
+    out = {}
+    for m in re.finditer(r'<w:style [^>]*w:styleId="([^"]+)"[^>]*>(.*?)</w:style>',
+                         xml_of(name, "word/styles.xml"), re.S):
+        b = re.search(r"<w:tblBorders>.*?</w:tblBorders>", m.group(2), re.S)
+        out[m.group(1)] = b.group(0).count('w:val="single"') if b else 0
+    return out
+
+
 print("\n== every table is ruled ==")
 total = 0
 for n in DOCS:
     prs = re.findall(r"<w:tblPr>.*?</w:tblPr>", xml_of(n), re.S)
     if not prs:
         continue
-    unruled = [i for i, p in enumerate(prs, 1)
-               if p.count('w:val="single"') < 6]
+    sb = style_borders(n)
+    unruled = []
+    for i, p in enumerate(prs, 1):
+        if p.count('w:val="single"') >= 6:
+            continue
+        # Word moves a table's direct borders into the referenced table style
+        # when it re-saves the file, so a table that carries none of its own is
+        # still ruled if its style defines the full grid.
+        st = re.search(r'<w:tblStyle w:val="([^"]+)"', p)
+        if st and sb.get(st.group(1), 0) >= 6:
+            continue
+        unruled.append(i)
     total += len(prs)
     if unruled:
         bad("%s: table(s) %s have no full grid" % (n, unruled))
