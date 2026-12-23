@@ -1,20 +1,30 @@
-"""Build the Journal of the Royal Society Interface submission package.
+"""Build the Biomedicine & Pharmacotherapy submission package.
 
 Converts the Markdown sources to .docx with pandoc, so LaTeX maths becomes
 native Word equations, copies the figures out of outputs/ under their
 submission names, and reports anything missing.
 
-The manuscript and supplement are produced double spaced with continuous line
-numbers, which is what the journal asks for at review. That is done with a
-patched pandoc reference document rather than by hand, so a rebuild cannot
-lose the setting.
+What the journal's guide for authors asks of the files, and where it is done:
+
+  * editable Word files in a single column: pandoc writes .docx;
+  * no vertical rules or shading in tables: rule_tables() writes horizontal
+    rules only, into the table style and into every table;
+  * no underline or strikethrough: strip_underline() removes the underline
+    pandoc's hyperlink style would otherwise carry;
+  * figures as separate files with logical names: copy_figures().
+
+The manuscript and supplement are double spaced with continuous line numbers
+and a page number in the footer, which is what a reviewer needs to refer to a
+line. All text, headings and links included, is black. Both are done in a
+patched pandoc reference document and again on the built file, so a rebuild
+cannot lose them.
 
 Run build_tables.py first: it writes manuscript.md and supplementary.md from
 the .md.in sources with every data table filled in from outputs/.
 
 Usage, from the repository root:
-    python "manuscript/Royal/_src/build_tables.py"
-    python "manuscript/Royal/_src/build.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/build_tables.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/build.py"
 """
 import io
 import os
@@ -24,17 +34,14 @@ import datetime
 import subprocess
 import zipfile
 from xml.sax.saxutils import escape
-import zipfile
 
 import pypandoc
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PKG = os.path.dirname(HERE)                       # manuscript/Royal
+PKG = os.path.dirname(HERE)                       # the journal's folder
 REPO = os.path.dirname(os.path.dirname(PKG))      # repository root
 OUTPUTS = os.path.join(REPO, "outputs")
 
-# Document properties written into every built file, in place of the ones
-# pandoc copies from the reference document.
 # The document-properties author. Every built file carries this name in
 # dc:creator and cp:lastModifiedBy, so that the package metadata names a
 # person rather than whatever account or template produced the file.
@@ -48,6 +55,7 @@ DOCS = [
     ("title_page.md",    "Title_Page.docx",                 False),
     ("manuscript.md",    "Manuscript.docx",                 True),
     ("supplementary.md", "Supplementary_Material.docx",     True),
+    ("highlights.md",    "Highlights.docx",                 False),
     ("cover_letter.md",  "Cover_Letter.docx",               False),
     ("readme.md",        "00_Submission_Guide.docx",        False),
 ]
@@ -70,6 +78,7 @@ FIGURES = {
 LN_NUM = '<w:lnNumType w:countBy="1" w:restart="continuous" w:distance="360"/>'
 LINE = 'w:line="480" w:lineRule="auto"'   # 480 twentieths of a point is double
 SPACED_STYLES = ("Normal", "BodyText", "FirstParagraph", "Compact")
+BLACK = '<w:color w:val="000000"/>'
 
 
 def _force_line_spacing(pPr_block):
@@ -109,22 +118,40 @@ def set_double_spacing(styles_xml):
     return styles_xml
 
 
-# One point, solid black, on every edge and between every row and column.
-# Pandoc's default reference document gives its Table style no borders at
-# all, so tables arrive as floating columns of text with nothing around them.
-BORDER = '<w:%s w:val="single" w:sz="8" w:space="0" w:color="000000"/>'
+def set_black(xml):
+    """Make every run colour black: headings, title, captions and links.
+
+    Pandoc's reference document colours its headings and hyperlinks from the
+    theme's accent colour. A manuscript is read in black on white, so each
+    w:color element, whatever it named, is replaced by plain black.
+    """
+    return re.sub(r"<w:color [^>]*/>", BLACK, xml)
+
+
+def strip_underline(xml):
+    """Remove underline and strikethrough, which the journal asks not to see."""
+    xml = re.sub(r"<w:u [^>]*/>", "", xml)
+    return re.sub(r"<w:d?strike(?: [^>]*)?/>", "", xml)
+
+
+# Three quarters of a point, solid black, above and below each table and
+# between its rows. The journal asks for no vertical rules and no shading, so
+# the left, right and inside-vertical edges are deliberately not drawn.
+BORDER = '<w:%s w:val="single" w:sz="6" w:space="0" w:color="000000"/>'
+NOBORDER = '<w:%s w:val="nil"/>'
+# Schema order inside w:tblBorders: top, left, bottom, right, insideH, insideV.
 TBL_BORDERS = ("<w:tblBorders>"
-               + "".join(BORDER % e for e in
-                         ("top", "left", "bottom", "right",
-                          "insideH", "insideV"))
+               + BORDER % "top" + NOBORDER % "left"
+               + BORDER % "bottom" + NOBORDER % "right"
+               + BORDER % "insideH" + NOBORDER % "insideV"
                + "</w:tblBorders>")
 # Pandoc sets top and bottom cell padding to zero, which sits the text hard
-# against the new rules; 40 twentieths of a point lifts it clear of both.
+# against the rules; 40 twentieths of a point lifts it clear of both.
 PAD = 40
 
 
 def set_table_borders(styles_xml):
-    """Give the Table style a visible grid.
+    """Give the Table style its horizontal rules.
 
     Order matters in OOXML: inside w:tblPr, w:tblBorders must follow w:tblInd
     and precede w:tblCellMar, or Word rejects the file.
@@ -140,17 +167,24 @@ def set_table_borders(styles_xml):
         raise RuntimeError("Table style has no w:tblCellMar to anchor against")
     patched = block.replace("<w:tblCellMar>",
                             TBL_BORDERS + "<w:tblCellMar>", 1)
+
     def pad(m):
         return '<w:%s w:w="%d" w:type="dxa"/>' % (m.group(1), PAD)
     patched = re.sub(r'<w:(top|bottom) w:w="0" w:type="dxa" ?/>', pad, patched)
     return styles_xml.replace(block, patched, 1)
 
 
-def make_reference_docx(path):
+def make_reference_docx(path, spaced):
+    """Write a pandoc reference document.
+
+    spaced=True adds double line spacing and continuous line numbers, for the
+    manuscript and the supplement; the other documents use the same styles at
+    single spacing.
+    """
     raw = pypandoc.get_pandoc_path()
     base = os.path.join(os.path.dirname(path), "_pandoc_default.docx")
-    # subprocess, not os.system: the package path contains a space, which
-    # os.system mangles on Windows.
+    # subprocess, not os.system: the package path contains a space and an
+    # ampersand, both of which a shell would mangle.
     res = subprocess.run([raw, "--print-default-data-file", "reference.docx"],
                          capture_output=True)
     if res.returncode != 0 or not res.stdout:
@@ -160,16 +194,19 @@ def make_reference_docx(path):
         fh.write(res.stdout)
     with zipfile.ZipFile(base) as zin:
         items = {n: zin.read(n) for n in zin.namelist()}
-    doc = items["word/document.xml"].decode("utf-8")
-    if "<w:lnNumType" not in doc:
-        # lnNumType must precede w:cols inside w:sectPr to satisfy the schema.
-        if "<w:cols" in doc:
-            doc = doc.replace("<w:cols", LN_NUM + "<w:cols", 1)
-        else:
-            doc = doc.replace("</w:sectPr>", LN_NUM + "</w:sectPr>", 1)
-    items["word/document.xml"] = doc.encode("utf-8")
-    styles = set_double_spacing(items["word/styles.xml"].decode("utf-8"))
-    items["word/styles.xml"] = set_table_borders(styles).encode("utf-8")
+    styles = items["word/styles.xml"].decode("utf-8")
+    if spaced:
+        doc = items["word/document.xml"].decode("utf-8")
+        if "<w:lnNumType" not in doc:
+            # lnNumType must precede w:cols inside w:sectPr to satisfy the schema.
+            if "<w:cols" in doc:
+                doc = doc.replace("<w:cols", LN_NUM + "<w:cols", 1)
+            else:
+                doc = doc.replace("</w:sectPr>", LN_NUM + "</w:sectPr>", 1)
+        items["word/document.xml"] = doc.encode("utf-8")
+        styles = set_double_spacing(styles)
+    styles = strip_underline(set_black(set_table_borders(styles)))
+    items["word/styles.xml"] = styles.encode("utf-8")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zout:
         for name, data in items.items():
             zout.writestr(name, data)
@@ -184,6 +221,27 @@ def strip_frontmatter(text):
             nl = text.find("\n", end + 1)
             return text[nl + 1:] if nl != -1 else ""
     return text
+
+
+def _rewrite(path, edit):
+    """Apply edit(name, data) -> data to every part of a .docx, in place.
+
+    edit may also return a dict of extra parts to add under the key None.
+    """
+    with zipfile.ZipFile(path) as z:
+        items = [(i.filename, z.read(i.filename)) for i in z.infolist()]
+    extra = {}
+    out = []
+    for name, data in items:
+        res = edit(name, data, extra)
+        out.append((name, data if res is None else res))
+    tmp = path + ".tmp"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in out:
+            z.writestr(name, data)
+        for name, data in extra.items():
+            z.writestr(name, data)
+    os.replace(tmp, path)
 
 
 def clean_metadata(path, title, authors):
@@ -224,27 +282,22 @@ def clean_metadata(path, title, authors):
         '<HyperlinksChanged>false</HyperlinksChanged>'
         '</Properties>'
     )
-
     replace = {"docProps/core.xml": core, "docProps/app.xml": app}
-    with zipfile.ZipFile(path) as z:
-        items = [(i, z.read(i.filename)) for i in z.infolist()]
-    tmp = path + ".tmp"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        for info, data in items:
-            if info.filename in replace:
-                data = replace[info.filename].encode("utf-8")
-            z.writestr(info.filename, data)
-    os.replace(tmp, path)
+
+    def edit(name, data, extra):
+        if name in replace:
+            return replace[name].encode("utf-8")
+    _rewrite(path, edit)
 
 
 def rule_tables(path):
-    """Write the grid into every table directly, not just into the style.
+    """Write the rules into every table directly, not just into the style.
 
     Setting borders on the Table style alone is not enough: whether a reader
     sees them then depends on the word processor resolving table-style
     inheritance, and Word, its older versions and other viewers do not agree.
-    Direct table properties cannot be overridden, so the grid is written into
-    each w:tblPr as well.
+    Direct table properties cannot be overridden, so the rules are written
+    into each w:tblPr as well.
 
     Schema order inside w:tblPr puts w:tblBorders after w:tblW and w:tblInd
     and before w:tblLayout, w:tblCellMar and w:tblLook, so the insert goes in
@@ -257,37 +310,120 @@ def rule_tables(path):
                + '<w:bottom w:w="%d" w:type="dxa"/>' % PAD
                + '<w:right w:w="108" w:type="dxa"/>'
                + "</w:tblCellMar>")
+    count = [0]
 
-    with zipfile.ZipFile(path) as z:
-        items = [(i, z.read(i.filename)) for i in z.infolist()]
-    n = 0
-    out = []
-    for info, data in items:
-        if info.filename == "word/document.xml":
+    def fix(m):
+        block = m.group(0)
+        if "<w:tblBorders>" in block:
+            return block
+        count[0] += 1
+        add = TBL_BORDERS
+        if "<w:tblCellMar>" not in block:
+            add += CELLMAR
+        for tag in AFTER:
+            if tag in block:
+                return block.replace(tag, add + tag, 1)
+        return block.replace("</w:tblPr>", add + "</w:tblPr>", 1)
+
+    def edit(name, data, extra):
+        if name == "word/document.xml":
+            doc = re.sub(r"<w:tblPr>.*?</w:tblPr>", fix, data.decode("utf-8"),
+                         flags=re.S)
+            return doc.encode("utf-8")
+    _rewrite(path, edit)
+    return count[0]
+
+
+def plain_black(path):
+    """Black text and no underline in the built file, whatever pandoc wrote.
+
+    The reference document already says so, but pandoc adds styles of its own
+    at conversion time, so the built file is patched as well.
+    """
+    def edit(name, data, extra):
+        if name in ("word/styles.xml", "word/document.xml",
+                    "word/footnotes.xml"):
+            return strip_underline(set_black(data.decode("utf-8"))).encode("utf-8")
+    _rewrite(path, edit)
+
+
+def british_english(path):
+    """Mark the text as British English, which is what it is written in.
+
+    pandoc tags every document en-US, so Word underlines each British spelling
+    as an error when the file is opened. The journal accepts either usage but
+    not a mixture, and the text is British throughout.
+    """
+    def edit(name, data, extra):
+        if name in ("word/styles.xml", "word/settings.xml"):
+            xml = data.decode("utf-8")
+            xml = re.sub(r'(<w:lang\b[^>]*?\bw:val=")en-US(")', r"\1en-GB\2", xml)
+            xml = re.sub(r'(<w:themeFontLang\b[^>]*?\bw:val=")en-US(")',
+                         r"\1en-GB\2", xml)
+            return xml.encode("utf-8")
+    _rewrite(path, edit)
+
+
+FOOTER_PART = "word/footer1.xml"
+FOOTER_RID = "rIdPageFooter"
+FOOTER_XML = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/'
+    'main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/'
+    'relationships">'
+    '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240"'
+    ' w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'
+    '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+    '<w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
+    '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+    '<w:r><w:t>1</w:t></w:r>'
+    '<w:r><w:fldChar w:fldCharType="end"/></w:r>'
+    '</w:p></w:ftr>')
+
+
+def add_page_numbers(path):
+    """Put a centred page number in the footer of every page.
+
+    Three things have to agree or Word reports the file as damaged: the footer
+    part itself, a relationship from the document to it, and a content-type
+    entry for it. Inside w:sectPr the footer reference must come first.
+    """
+    def edit(name, data, extra):
+        if name == "word/document.xml":
             doc = data.decode("utf-8")
-
-            def fix(m):
-                global _n
-                block = m.group(0)
-                if "<w:tblBorders>" in block:
-                    return block
-                add = TBL_BORDERS
-                if "<w:tblCellMar>" not in block:
-                    add += CELLMAR
-                for tag in AFTER:
-                    if tag in block:
-                        return block.replace(tag, add + tag, 1)
-                return block.replace("</w:tblPr>", add + "</w:tblPr>", 1)
-
-            doc, n = re.subn(r"<w:tblPr>.*?</w:tblPr>", fix, doc, flags=re.S)
-            data = doc.encode("utf-8")
-        out.append((info, data))
-    tmp = path + ".tmp"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        for info, data in out:
-            z.writestr(info.filename, data)
-    os.replace(tmp, path)
-    return n
+            if "<w:footerReference" in doc:
+                return None
+            i = doc.rfind("<w:sectPr")
+            if i == -1:
+                raise RuntimeError("no section properties in %s" % path)
+            j = doc.index(">", i) + 1
+            if doc[j - 2] == "/":            # an empty <w:sectPr/>
+                doc = (doc[:j - 2] + ">" + '<w:footerReference w:type="default"'
+                       ' r:id="%s"/>' % FOOTER_RID + "</w:sectPr>" + doc[j:])
+            else:
+                doc = (doc[:j] + '<w:footerReference w:type="default" r:id="%s"/>'
+                       % FOOTER_RID + doc[j:])
+            if "xmlns:r=" not in doc[:doc.index(">", doc.index("<w:document")) + 1]:
+                raise RuntimeError("document root does not declare xmlns:r")
+            extra[FOOTER_PART] = FOOTER_XML.encode("utf-8")
+            return doc.encode("utf-8")
+        if name == "word/_rels/document.xml.rels":
+            rels = data.decode("utf-8")
+            if FOOTER_RID in rels:
+                return None
+            rel = ('<Relationship Id="%s" Type="http://schemas.openxmlformats.org/'
+                   'officeDocument/2006/relationships/footer" Target="footer1.xml"/>'
+                   % FOOTER_RID)
+            return rels.replace("</Relationships>", rel + "</Relationships>", 1
+                                ).encode("utf-8")
+        if name == "[Content_Types].xml":
+            ct = data.decode("utf-8")
+            if "/word/footer1.xml" in ct:
+                return None
+            ov = ('<Override PartName="/word/footer1.xml" ContentType="application/'
+                  'vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>')
+            return ct.replace("</Types>", ov + "</Types>", 1).encode("utf-8")
+    _rewrite(path, edit)
 
 
 def paper_title():
@@ -321,8 +457,12 @@ def copy_figures():
 
 def main():
     TITLE = paper_title()
-    ref = make_reference_docx(os.path.join(HERE, "_reference_bmc.docx"))
-    print("reference document: double spacing, line numbers, table borders")
+    ref_spaced = make_reference_docx(
+        os.path.join(HERE, "_reference_spaced.docx"), True)
+    ref_plain = make_reference_docx(
+        os.path.join(HERE, "_reference_plain.docx"), False)
+    print("reference documents: black text, horizontal table rules; double "
+          "spacing and line numbers for the manuscript and supplement")
     print("figures:")
     missing = copy_figures()
 
@@ -332,19 +472,29 @@ def main():
             print("  SKIP %-30s (no source)" % dst)
             continue
         text = strip_frontmatter(io.open(spath, encoding="utf-8").read())
-        args = ["--standalone", "--resource-path=" + FIGDIR]
-        if spaced:
-            args += ["--reference-doc=" + ref]
+        args = ["--standalone", "--resource-path=" + FIGDIR,
+                "--reference-doc=" + (ref_spaced if spaced else ref_plain)]
         out = os.path.join(PKG, dst)
         pypandoc.convert_text(text, "docx", format="markdown",
                               outputfile=out, extra_args=args)
         clean_metadata(out, TITLE, AUTHORS)
         ruled = rule_tables(out)
-        note = "  (double spaced, line numbered)" if spaced else ""
+        plain_black(out)
+        british_english(out)
+        note = ""
+        if spaced:
+            add_page_numbers(out)
+            note = "  (double spaced, line and page numbered)"
         if ruled:
             note += "  %d table%s ruled" % (ruled, "" if ruled == 1 else "s")
         print("  OK   %-30s %6.0f KB%s"
               % (dst, os.path.getsize(out) / 1024, note))
+
+    # The reference documents are scaffolding for pandoc and are rebuilt on
+    # every run, so they are not left behind in the source folder.
+    for scaffold in (ref_spaced, ref_plain):
+        if os.path.exists(scaffold):
+            os.remove(scaffold)
 
     if missing:
         print("\n%d figure(s) missing; run the generating script before "

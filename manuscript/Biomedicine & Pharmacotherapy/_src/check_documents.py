@@ -8,11 +8,12 @@ title page, a stated word count that no longer matches, a figure promised in
 the main text that the supplement does not carry. This checks the set.
 
 It also verifies the things a reader sees first and a structural check usually
-misses: that every table is actually ruled, that every embedded image is there,
+misses: that every table is ruled as the journal asks, that every embedded
+image is there,
 and that no document still carries a placeholder.
 
 Usage, from the repository root:
-    python "manuscript/Biology Direct/_src/check_documents.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/check_documents.py"
 """
 import io
 import os
@@ -56,45 +57,67 @@ def xml_of(name, part="word/document.xml"):
 
 
 DOCS = ["Title_Page.docx", "Manuscript.docx", "Supplementary_Material.docx",
-        "Cover_Letter.docx", "00_Submission_Guide.docx"]
+        "Highlights.docx", "Cover_Letter.docx", "00_Submission_Guide.docx"]
 T = {n: text_of(n) for n in DOCS}
 MAN, SUP, TP, CL = (T["Manuscript.docx"], T["Supplementary_Material.docx"],
                     T["Title_Page.docx"], T["Cover_Letter.docx"])
 
+def edges(block):
+    """The set of edges a w:tblBorders block draws as a solid line."""
+    b = re.search(r"<w:tblBorders>.*?</w:tblBorders>", block, re.S)
+    if not b:
+        return None
+    return set(re.findall(r'<w:(\w+) w:val="single"', b.group(0)))
+
+
 def style_borders(name):
-    """styleId -> how many 'single' edges that style's tblBorders defines."""
+    """styleId -> the edges that style's tblBorders draws."""
     out = {}
     for m in re.finditer(r'<w:style [^>]*w:styleId="([^"]+)"[^>]*>(.*?)</w:style>',
                          xml_of(name, "word/styles.xml"), re.S):
-        b = re.search(r"<w:tblBorders>.*?</w:tblBorders>", m.group(2), re.S)
-        out[m.group(1)] = b.group(0).count('w:val="single"') if b else 0
+        out[m.group(1)] = edges(m.group(2))
     return out
 
 
-print("\n== every table is ruled ==")
+# The journal asks for tables without vertical rules and without shading, so
+# a table must draw its top, bottom and row rules and nothing upright.
+print("\n== every table has horizontal rules only, and no shading ==")
+HORIZONTAL, VERTICAL = {"top", "bottom", "insideH"}, {"left", "right", "insideV"}
 total = 0
 for n in DOCS:
-    prs = re.findall(r"<w:tblPr>.*?</w:tblPr>", xml_of(n), re.S)
+    doc_xml = xml_of(n)
+    prs = re.findall(r"<w:tblPr>.*?</w:tblPr>", doc_xml, re.S)
     if not prs:
         continue
     sb = style_borders(n)
-    unruled = []
+    unruled, upright = [], []
     for i, p in enumerate(prs, 1):
-        if p.count('w:val="single"') >= 6:
-            continue
-        # Word moves a table's direct borders into the referenced table style
-        # when it re-saves the file, so a table that carries none of its own is
-        # still ruled if its style defines the full grid.
-        st = re.search(r'<w:tblStyle w:val="([^"]+)"', p)
-        if st and sb.get(st.group(1), 0) >= 6:
-            continue
-        unruled.append(i)
+        e = edges(p)
+        if e is None:
+            # Word moves a table's direct borders into the referenced table
+            # style when it re-saves the file, so fall back to the style.
+            st = re.search(r'<w:tblStyle w:val="([^"]+)"', p)
+            e = sb.get(st.group(1)) if st else None
+        if e is None or not HORIZONTAL <= e:
+            unruled.append(i)
+        elif e & VERTICAL:
+            upright.append(i)
     total += len(prs)
+    cell_rules = re.findall(r"<w:tcBorders>.*?</w:tcBorders>", doc_xml, re.S)
+    cell_upright = [c for c in cell_rules
+                    if re.search(r'<w:(?:left|right|start|end) w:val="single"', c)]
+    shaded = [f for f in re.findall(r'<w:shd [^>]*w:fill="([^"]+)"', doc_xml)
+              if f.lower() not in ("auto", "ffffff")]
     if unruled:
-        bad("%s: table(s) %s have no full grid" % (n, unruled))
-    else:
-        ok("%-30s %2d table(s), all four edges and both insides" % (n, len(prs)))
-print("  %d tables ruled in total" % total)
+        bad("%s: table(s) %s lack a top, bottom or row rule" % (n, unruled))
+    if upright or cell_upright:
+        bad("%s: vertical rules in table(s) %s" % (n, upright or "cells"))
+    if shaded:
+        bad("%s: %d shaded cell(s)" % (n, len(shaded)))
+    if not (unruled or upright or cell_upright or shaded):
+        ok("%-30s %2d table(s), horizontal rules only, no shading"
+           % (n, len(prs)))
+print("  %d tables checked in total" % total)
 
 print("\n== the supplement carries its own figures ==")
 with zipfile.ZipFile(os.path.join(PKG, "Supplementary_Material.docx")) as z:
@@ -133,16 +156,23 @@ if missing:
     bad("title page is missing author(s): %s" % missing)
 else:
     ok("title page lists all %d authors" % len(AUTHORS))
-# BMC asks for author initials in the contributions statement, not full
-# names, so look for the initials as well as the surname.
-CONTRIB = MAN.split("Authors' contributions")[-1][:1200] \
-    if "Authors' contributions" in MAN else MAN
-for a in AUTHORS:
-    inits = "".join(w[0] for w in a.replace(".", "").split())
-    if (a.split()[-1] not in MAN
-            and not re.search(r"\b%s\b" % inits, CONTRIB)):
-        warn("%s (%s) does not appear in the contributions statement"
-             % (a, inits))
+# The journal asks for CRediT roles against each author's name, so every
+# author must be named in that statement and nowhere left to initials.
+if "CRediT authorship contribution statement" not in MAN:
+    bad("the manuscript has no CRediT authorship contribution statement")
+else:
+    CONTRIB = MAN.split("CRediT authorship contribution statement", 1)[1]
+    CONTRIB = CONTRIB.split("Funding", 1)[0]
+    absent = [a for a in AUTHORS if a not in CONTRIB]
+    if absent:
+        bad("CRediT statement does not name: %s" % absent)
+    else:
+        ok("CRediT statement names all %d authors" % len(AUTHORS))
+    missing = [a for a in AUTHORS if a not in MAN.split("Abstract", 1)[0]]
+    if missing:
+        bad("page 1 of the manuscript is missing author(s): %s" % missing)
+    else:
+        ok("page 1 of the manuscript lists all %d authors" % len(AUTHORS))
 
 DOI = "10.5281/zenodo.20558774"
 for n in ("Manuscript.docx", "00_Submission_Guide.docx"):
@@ -155,22 +185,24 @@ if other:
     bad("a different Zenodo record is cited somewhere: %s" % sorted(other))
 
 print("\n== stated counts match what is there ==")
-# The title page states the main text only, which is how BMC counts it, and
-# the journal sets no limit on it. Measure the same span the title page names.
+# The title page states the main text only, the numbered sections, and the
+# journal sets no limit on it. Measure the same span the title page names.
 m = re.search(r"Main text ([\d,]+) words", TP)
 stated = int(m.group(1).replace(",", "")) if m else None
 _d = docx.Document(os.path.join(PKG, "Manuscript.docx"))
 inside, actual = False, 0
 for p in _d.paragraphs:
     t = p.text.strip()
-    if t == "Background":
+    if t == "1. Introduction":
         inside = True
         continue
-    if t == "List of abbreviations":
+    if t == "Abbreviations":
         inside = False
     if inside:
         actual += len(t.split())
-if stated is None:
+if actual == 0:
+    bad("could not find the main text between its first and last headings")
+elif stated is None:
     bad("the title page states no main-text word count")
 elif stated != actual:
     bad("title page states %d main-text words, the manuscript has %d"
@@ -186,11 +218,13 @@ abs_actual = len(re.sub(r"[*_^~]", "",
 if m and int(m.group(1)) != abs_actual:
     bad("title page states a %s-word abstract, it is %d" % (m.group(1), abs_actual))
 elif m:
-    if abs_actual > 350:
-        bad("abstract is %d words, over the 350-word limit" % abs_actual)
+    if abs_actual > 250:
+        bad("abstract is %d words, over the 250-word limit" % abs_actual)
     else:
-        ok("abstract %s words as stated, limit 350, headroom %d"
-           % (m.group(1), 350 - abs_actual))
+        ok("abstract %s words as stated, limit 250, headroom %d"
+           % (m.group(1), 250 - abs_actual))
+else:
+    bad("the title page states no abstract word count")
 
 # Pandoc turns the reference list into a Word numbered list, so the digits
 # are list formatting rather than text. Count the paragraphs between the
@@ -219,8 +253,8 @@ m = re.search(r"(\d+) figures?, (\d+) tables?", TP)
 # title page is exactly the kind of slip this checker exists to catch, and the
 # count was wrong for one build on 2026-12-17 because it was a constant.
 # MAN is the docx text, where markdown bold has become real bold runs, so the
-# asterisks are gone and the captions read "Fig. 1 ..." and "Table 1. ...".
-nfig = len(set(re.findall(r"^\s*Fig\. (\d+) ", MAN, re.M)))
+# asterisks are gone and the captions read "Fig. 1. ..." and "Table 1. ...".
+nfig = len(set(re.findall(r"^\s*Fig\. (\d+)\. ", MAN, re.M)))
 ntab = len(set(re.findall(r"^\s*Table (\d+)\. ", MAN, re.M)))
 if m:
     if (int(m.group(1)), int(m.group(2))) != (nfig, ntab):
@@ -228,12 +262,20 @@ if m:
             % (m.group(1), m.group(2), nfig, ntab))
     else:
         ok("display items stated correctly: %d figures, %d tables" % (nfig, ntab))
+else:
+    bad("the title page states no figure and table count")
 
 print("\n== nothing promised is missing ==")
 for kind, pat, src, where in (
-        ("ESM table", r"table S(\d)", MAN, SUP),
-        ("ESM figure", r"figure S(\d)", MAN, SUP)):
+        ("ESM table", r"tables? S(\d)", MAN, SUP),
+        ("ESM figure", r"fig(?:ure|\.) S(\d)", MAN, SUP)):
     cited = sorted(set(re.findall(pat, MAN, re.I)))
+    if not cited:
+        # An empty list passes every test below, so it is a failure in itself:
+        # it means the pattern no longer matches how the manuscript cites.
+        bad("found no supplementary %s cited in the manuscript"
+            % kind.split()[1])
+        continue
     for c in cited:
         label = "%s S%s." % (kind.split()[1].capitalize(), c)
         if label not in where:
@@ -249,7 +291,8 @@ for n, t in T.items():
 ok("no placeholders in any document")
 
 print("\n== display items are cited in ascending order ==")
-# BMC asks that figures be numbered in the order they are first mentioned. The
+# The journal asks that figures and tables be numbered in the order they are
+# first mentioned. The
 # running text is what counts: a caption citing its own figure, or a table
 # footnote pointing forward, does not make the figure cited. Numbering drifts
 # out of order whenever the argument is resequenced without the figures being
@@ -349,22 +392,40 @@ for doc, text in (("manuscript", _man), ("supplement", _sup)):
 if not xref_bad:
     ok("every cross-reference to a main figure or table is within range")
 
-# ---- figure scripts must read the live bibliography ----------------------
-# make_s7.R prints citation numbers inside Figure S6. It read the superseded
-# BMC draft, so the published artwork named Korva [26] and Rasche [25] while
-# this package numbers them [26] and [25] only by coincidence of the old list.
-print("\n== figure scripts read this package's bibliography ==")
+# ---- figure scripts must agree with this package's bibliography ----------
+# make_s7.R prints citation numbers inside Figure S6, reading them from a
+# manuscript source it names. If that source is another package's, the
+# artwork is right only while the two reference lists are the same, so the
+# lists are compared entry by entry instead of trusting the folder name.
+print("\n== figure scripts agree with this package's bibliography ==")
 ROOT = os.path.dirname(os.path.dirname(PKG))
 _s7 = os.path.join(ROOT, "R", "make_s7.R")
+
+
+def _reflist(path):
+    text = io.open(path, encoding="utf-8").read()
+    block = text.split("## References", 1)[1].split("## Tables", 1)[0]
+    return [ln.strip() for ln in block.splitlines() if re.match(r"\d+\. ", ln)]
+
+
 if os.path.exists(_s7):
     src = io.open(_s7, encoding="utf-8", errors="replace").read()
-    paths = re.findall(r'file\.path\("manuscript",\s*"([^"]+)"', src)
-    stray = [q for q in paths if q != os.path.basename(PKG)]
-    if stray:
-        bad("make_s7.R reads the bibliography from %s, not %s"
-            % (", ".join(sorted(set(stray))), os.path.basename(PKG)))
+    m = re.search(r'file\.path\("manuscript",\s*"([^"]+)",\s*"_src",\s*'
+                  r'"([^"]+)"\)', src)
+    if not m:
+        bad("could not find the bibliography path in make_s7.R")
     else:
-        ok("make_s7.R reads %-21s bibliography" % os.path.basename(PKG))
+        theirs = os.path.join(ROOT, "manuscript", m.group(1), "_src", m.group(2))
+        ours = os.path.join(SRC, "manuscript.md.in")
+        if not os.path.exists(theirs):
+            bad("make_s7.R reads %s, which does not exist" % theirs)
+        elif _reflist(theirs) != _reflist(ours):
+            bad("make_s7.R reads the bibliography of %s, whose reference list "
+                "differs from this package's; Figure S6 may cite wrong numbers"
+                % m.group(1))
+        else:
+            ok("make_s7.R reads the %s bibliography, identical to this "
+               "package's in all %d entries" % (m.group(1), len(_reflist(ours))))
 else:
     warn("make_s7.R not found; skipped the bibliography-source check")
 

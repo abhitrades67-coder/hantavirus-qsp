@@ -7,7 +7,7 @@ code that produced it. Placeholders in the .md.in sources look like
 {{TABLE_NAME}} and are replaced here.
 
 Usage, from the repository root:
-    python "manuscript/Royal/_src/build_tables.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/build_tables.py"
 """
 import csv
 import io
@@ -203,7 +203,7 @@ def table_gsa():
 
 def table_ridge():
     rows = rd("identifiability_ridge.csv")
-    out = ["| *f* | Peak viral load (copies ml^−1^) | Placebo mortality (%) | Peak renal injury | Peak pulmonary injury | Platelet nadir (µl^−1^) | Dialysis risk (%) | Day-1 combination RRR (%) |",
+    out = ["| *f* | Peak viral load after onset (copies ml^−1^) | Placebo mortality (%) | Peak renal injury | Peak pulmonary injury | Platelet nadir (µl^−1^) | Dialysis risk (%) | Day-1 combination RRR (%) |",
            "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         out.append("| %g | %s | %s | %.1f | %.1f | %s | %s | %s |" % (
@@ -360,7 +360,7 @@ def main():
                                         .split("## Tables")[0], re.M)))
 
     for src in ("manuscript.md.in", "supplementary.md.in", "title_page.md.in",
-                "cover_letter.md.in", "readme.md.in"):
+                "highlights.md.in", "cover_letter.md.in", "readme.md.in"):
         spath = os.path.join(HERE, src)
         if not os.path.exists(spath):
             print("  SKIP %s (not written yet)" % src)

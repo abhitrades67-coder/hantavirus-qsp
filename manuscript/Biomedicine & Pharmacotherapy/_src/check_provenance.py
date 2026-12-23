@@ -9,7 +9,7 @@ if a source script or output file is missing, if a script is not run by
 R/reproduce_manuscript.R, or if an output is older than the code that writes it.
 
 Usage, from the repository root:
-    python "manuscript/Royal/_src/check_provenance.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/check_provenance.py"
 """
 import io
 import os
@@ -55,13 +55,12 @@ TYPED = [("Table S3", "R/mechanism_weights.R", "outputs/representative_placebo.c
 
 # In-text values that no table carries.
 INTEXT = [
-    ("section 3.1", "R/mechanism_weights.R",   "outputs/representative_placebo.csv"),
-    ("section 3.2", "R/mechanism_weights.R",   "outputs/mechanism_weights.csv"),
-    ("section 3.3", "R/plot_organ_heatmap.R",  "outputs/organ_peak_data.csv"),
-    ("section 3.4", "R/rebound_diagnostics.R", "outputs/rebound_diagnostics.csv"),
-    ("section 3.6", "R/plot_adaptive_heatmap.R", "outputs/adaptive_peak_data.csv"),
-    ("section 3.8", "R/identifiability_joint.R", "outputs/identifiability_joint.csv"),
-    ("section 3.9", "R/sensitivity_analysis.R", "outputs/sensitivity_local.csv"),
+    ("Section 3.1", "R/mechanism_weights.R",   "outputs/representative_placebo.csv"),
+    ("Section 3.2", "R/identifiability_joint.R", "outputs/identifiability_joint.csv"),
+    ("Section 3.3", "R/mechanism_weights.R",   "outputs/mechanism_weights.csv"),
+    ("Section 3.4", "R/plot_organ_heatmap.R",  "outputs/organ_peak_data.csv"),
+    ("Section 3.7", "R/plot_adaptive_heatmap.R", "outputs/adaptive_peak_data.csv"),
+    ("Section 3.9", "R/sensitivity_analysis.R", "outputs/sensitivity_local.csv"),
 ]
 
 fails = []

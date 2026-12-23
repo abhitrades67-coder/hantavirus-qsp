@@ -13,7 +13,7 @@
 # Outputs:
 #   outputs/gsa_lhs_samples.csv   raw LHS design + outputs
 #   outputs/gsa_prcc.csv          PRCC per parameter x output
-#   outputs/gsa_prcc_tornado.png  PRCC tornado figure (ESM figure S6)
+#   outputs/gsa_prcc_tornado.png  PRCC tornado figure (supplementary figure)
 #   outputs/gsa_summary.txt       ranked text summary
 #
 # Usage (from project root): Rscript R/gsa_prcc.R
@@ -223,16 +223,22 @@ write.csv(prcc_tbl[, c("parameter","outcome","method","prcc","p","p_adj","sig","
 # --- Tornado figure ---------------------------------------------------------
 plotd <- prcc_tbl
 plotd$outcome <- factor(plotd$outcome, levels = unname(outcomes))
-# order parameters within each facet by |prcc|
-plotd <- plotd %>% group_by(outcome) %>%
-  mutate(parameter = factor(parameter, levels = parameter[order(abs(prcc))])) %>%
-  ungroup()
+# Order parameters within each panel by |prcc|. A factor carries one level
+# order for the whole plot, so ordering the parameter itself gives every panel
+# the order of whichever outcome is read last. Each bar therefore gets a key
+# made of its parameter and its outcome, the keys are ordered by outcome and
+# then by magnitude, and the axis prints the parameter name alone.
+BAR_SEP <- "___"
+plotd <- plotd[order(plotd$outcome, abs(plotd$prcc)), ]
+plotd$bar <- paste(plotd$parameter, plotd$outcome, sep = BAR_SEP)
+plotd$bar <- factor(plotd$bar, levels = plotd$bar)
 
-p <- ggplot(plotd, aes(x = prcc, y = parameter, fill = prcc > 0)) +
+p <- ggplot(plotd, aes(x = prcc, y = bar, fill = prcc > 0)) +
   geom_col(width = 0.7, alpha = 0.9) +
   geom_vline(xintercept = 0, colour = "grey40") +
-  # ncol = 2: there are now 4 outcomes (the binary establishment outcome added)
+  # ncol = 2: there are 4 outcomes, the binary establishment outcome included
   facet_wrap(~ outcome, scales = "free", ncol = 2) +
+  scale_y_discrete(labels = function(x) sub(paste0(BAR_SEP, ".*$"), "", x)) +
   scale_fill_manual(values = c(`TRUE` = "#d73027", `FALSE` = "#4575b4"),
                     labels = c(`TRUE` = "positive", `FALSE` = "negative"),
                     name = "PRCC sign") +
@@ -241,8 +247,10 @@ p <- ggplot(plotd, aes(x = prcc, y = parameter, fill = prcc > 0)) +
        subtitle = sprintf("N = %d Latin Hypercube samples; log-uniform parameter ranges", N)) +
   theme_bw(base_size = 11) +
   theme(legend.position = "top", panel.grid.minor = element_blank(),
-        strip.text = element_text(face = "bold"))
-ggsave("outputs/gsa_prcc_tornado.png", p, width = 13, height = 7, dpi = 300)
+        strip.text = element_text(face = "bold"),
+        axis.text.y = element_text(size = 8))
+# Tall enough that the 32 labels of the combination panel do not overlap.
+ggsave("outputs/gsa_prcc_tornado.png", p, width = 10, height = 12, dpi = 300)
 
 # --- Text summary -----------------------------------------------------------
 sink("outputs/gsa_summary.txt")

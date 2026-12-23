@@ -25,19 +25,19 @@ manuscript/
 # text itself stays out.
 !manuscript/
 manuscript/*
-# Only the live package's scripts are released. Earlier packages' build and
-# check scripts are superseded and have been removed from the release.
-# The rule for the Biology Direct package. check_submission.py and
-# check_package.py are held back deliberately: each works in part by matching a
-# list of publisher-forbidden words, and such a list does not belong in a public
-# repository. Nothing in the paper depends on either of them.
-!manuscript/Biology Direct/
-manuscript/Biology Direct/*
-!manuscript/Biology Direct/_src/
-manuscript/Biology Direct/_src/*
-!manuscript/Biology Direct/_src/*.py
-manuscript/Biology Direct/_src/check_submission.py
-manuscript/Biology Direct/_src/check_package.py
+# Only the submission package's own build and check scripts are released.
+# check_submission.py, check_package.py and check_journal.py are held back
+# deliberately: each works in part by matching a list of words a publisher
+# asks authors to avoid, and such a list does not belong in a public
+# repository. Nothing in the paper depends on any of them.
+!manuscript/Biomedicine & Pharmacotherapy/
+manuscript/Biomedicine & Pharmacotherapy/*
+!manuscript/Biomedicine & Pharmacotherapy/_src/
+manuscript/Biomedicine & Pharmacotherapy/_src/*
+!manuscript/Biomedicine & Pharmacotherapy/_src/*.py
+manuscript/Biomedicine & Pharmacotherapy/_src/check_submission.py
+manuscript/Biomedicine & Pharmacotherapy/_src/check_package.py
+manuscript/Biomedicine & Pharmacotherapy/_src/check_journal.py
 *.docx
 # Publisher guide-for-authors PDFs kept locally for reference; not ours to redistribute
 *.pdf

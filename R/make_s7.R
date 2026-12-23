@@ -1,5 +1,4 @@
-#' Figure S6 (BMC numbering; S7 in earlier drafts): external corroboration of
-#' model trajectories
+#' Figure S6: external corroboration of model trajectories
 #'
 #' Regenerates the external-corroboration figure from the QSP model. Four
 #' panels overlay representative single-patient model time-courses with
@@ -50,15 +49,16 @@ source("R/simulate_trial.R")
 source("R/analysis.R")
 source("R/reference_numbers.R")
 
-# The Biology Direct package is the live submission, so its reference list
-# sets the numbers. Reading any other draft silently mislabels the figure.
+# The reference list of the submission package sets the numbers. Reading any
+# other draft silently mislabels the figure.
 REF <- reference_numbers(list(
   korva      = c("Korva", "2013"),
   pettersson = c("Pettersson", "2014"),
   evander    = c("Evander", "2007"),
   rasche     = c("Rasche", "2004"),
   safronetz  = c("Safronetz", "2013")),
-  path = file.path("manuscript", "Biology Direct", "_src", "manuscript.md.in"))
+  path = file.path("manuscript", "Biomedicine & Pharmacotherapy", "_src",
+                   "manuscript.md.in"))
 cat("citation numbers read from the manuscript:",
     paste(sprintf("%s [%d]", names(REF), REF), collapse = ", "), "\n")
 

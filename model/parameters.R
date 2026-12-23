@@ -376,7 +376,7 @@ build_parameter_table <- function(pars = get_parameters()) {
   tbl <- rbind(tbl, data.frame(parameter="V_0", value=1000, units="copies/mL",
     description="Initial viral inoculum (increased for establishment)", source="Estimated from clinical viraemia", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="beta", value=1.0e-7, units="mL/copy/day",
-    description="Infection rate constant (calibrated to ~9.6% placebo mortality; gives a viral-establishment index beta*T_0*p/c = 3.33 /day, which is NOT a reproduction number - see the note at pars$beta)", source="Calibrated to Huggins JID 1991 placebo mortality", confidence="medium"))
+    description="Infection rate constant (gives a viral-establishment index beta*T_0*p/c = 3.33 /day, which is not a reproduction number)", source="Calibrated; placebo mortality is nearly flat in it once infection establishes, so the mortality target does not identify it", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="p", value=100, units="copies/cell/day",
     description="Viral production rate", source="Fitted to peak viraemia", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="c", value=3, units="/day",
@@ -430,9 +430,9 @@ build_parameter_table <- function(pars = get_parameters()) {
   tbl <- rbind(tbl, data.frame(parameter="k_CF2", value=1.5, units="AU/day",
     description="Cytokine amplification by IFN-II", source="Assumed", confidence="low"))
   tbl <- rbind(tbl, data.frame(parameter="k_CC", value=0.8, units="/day",
-    description="Cytokine auto-amplification max (calibrated)", source="Calibrated to mortality targets", confidence="medium"))
+    description="Cytokine auto-amplification max (calibrated)", source="Calibrated to the mortality target", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="K_CC", value=200, units="AU",
-    description="Auto-amplification half-max (calibrated)", source="Calibrated to mortality targets", confidence="medium"))
+    description="Auto-amplification half-max (calibrated)", source="Calibrated to the mortality target", confidence="medium"))
   tbl <- rbind(tbl, data.frame(parameter="d_C", value=5.5, units="/day",
     description="Cytokine decay (t1/2 ~ 3h)", source="Literature (IL-6/TNF half-life)", confidence="medium"))
 
@@ -469,7 +469,7 @@ build_parameter_table <- function(pars = get_parameters()) {
 
   # --- Auto-amplification gate ---
   tbl <- rbind(tbl, data.frame(parameter="I_gate", value=10000, units="cells",
-    description="Auto-amplification gate threshold (raised to match clinical RBV efficacy)", source="Calibrated", confidence="medium"))
+    description="Auto-amplification gate threshold", source="Calibrated", confidence="medium"))
 
   # --- Adaptive immunity: CD4+ helper T cells ---
   tbl <- rbind(tbl, data.frame(parameter="k_CD4_I", value=1.5, units="AU/day",

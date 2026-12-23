@@ -159,8 +159,8 @@ test_that("the favipiravir start-day reversal is an artifact of the burn-in", {
 })
 
 test_that("mortality is renal and virus-driven, not cytokine-driven", {
-  # The manuscript states that the cytokine term carries 0.09% of mortality,
-  # NK cells 0.002% of infected-cell clearance and antibodies 0.14% of viral
+  # The manuscript states that the cytokine term carries 0.07% of mortality,
+  # NK cells 0.002% of infected-cell clearance and antibodies 0.2% of viral
   # clearance. These are the numbers that forbid reading the model as evidence
   # about cytokine-driven pathology or humoral protection.
   with_project_root({
@@ -179,8 +179,8 @@ test_that("mortality is renal and virus-driven, not cytokine-driven", {
     share <- ((1 - p$w_auc) * peak + p$w_auc * auc) /
       ((1 - p$w_auc) * sum(peak) + p$w_auc * sum(auc))
 
-    expect_gt(share[1], 0.80)           # renal, 85.3% in the manuscript
-    expect_lt(share[3], 0.005)          # cytokine, 0.090%
+    expect_gt(share[1], 0.80)           # renal, 85.2% in the manuscript
+    expect_lt(share[3], 0.005)          # cytokine, 0.07%
 
     nk  <- trapz(t, p$delta_NK * pl$NK * pl$I)
     nat <- trapz(t, p$delta_natural * pl$I)

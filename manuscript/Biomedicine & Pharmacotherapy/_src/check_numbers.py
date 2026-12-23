@@ -15,7 +15,7 @@ the ribavirin ablation comparison, which turns on a difference smaller than
 0.1 percentage points and so is given to three places.
 
 Usage, from the repository root:
-    python "manuscript/Biology Direct/_src/check_numbers.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/check_numbers.py"
 """
 import csv
 import io
@@ -489,7 +489,7 @@ says("and %s to %s across %d jointly varied designs"
 # Round, do not ceil. math.ceil turned a sampled maximum of 98.09% into a
 # reported 99%, which overstated the widest single-parameter span by almost a
 # point and disagreed with table 2, which prints 98.1 for the same quantity.
-says("spanning %d%% to %d%% singly"
+says("spans %d%% to %d%% singly"
      % (round(min(allr)), round(max(allr))),
      "abstract single-parameter span")
 # The same span is restated in the discussion; both must agree.
@@ -532,7 +532,19 @@ if oc:
     padj = {(r["outcome"], r["parameter"]): num(r["p_adj"])
             for r in rd("gsa_prcc.csv")
             if r.get("p_adj") not in (None, "", "NA")}
-    DRUG = ("EC50_F", "EC50_FAV", "EC50_RBV", "Emax_FAV", "Emax_RBV", "CL_RBV")
+    # The eight drug parameters the design samples. EC50_F is the interferon
+    # half-maximal constant, not a drug parameter, and does not belong here:
+    # listing it would let the text name an interferon constant as a drug one.
+    DRUG = ("Emax_RBV", "EC50_RBV", "CL_RBV", "Emax_FAV", "EC50_FAV", "psi",
+            "k_form", "k_elim_RTP")
+    PD = ("Emax_RBV", "EC50_RBV", "Emax_FAV", "EC50_FAV", "psi")
+    missing = [d for d in DRUG if (oc, d) not in prcc or (oc, d) not in padj]
+    if missing:
+        fails.append("drug parameters present in the design")
+        print("  FAIL  %-46s not in gsa_prcc.csv: %s"
+              % ("drug parameters present in the design", ", ".join(missing)))
+    says("the eight drug parameters sampled", "number of drug parameters")
+    assert len(DRUG) == 8
     surviving = [d for d in DRUG
                  if (oc, d) in padj and padj[(oc, d)] < 0.05]
     if surviving:
@@ -543,12 +555,36 @@ if oc:
         print("  ok    %-46s none of %d has adjusted p < 0.05"
               % ("no PD parameter survives adjustment", len(DRUG)))
     says("none of which survived adjustment", "no PD significance claimed")
-    says("half-maximal concentration at −%.2f (adjusted *p* = %.2f)"
-         % (abs(prcc[(oc, "EC50_F")]), padj[(oc, "EC50_F")]),
-         "largest PD coefficient")
-    says("half-maximal concentration reached −%.2f (adjusted *p* = %.2f)"
+    # Which parameter is largest is read from the data, not assumed, so the
+    # sentence fails if another drug parameter overtakes the one it names.
+    top = max(DRUG, key=lambda d: abs(prcc[(oc, d)]))
+    top_pd = max(PD, key=lambda d: abs(prcc[(oc, d)]))
+    if top != "k_elim_RTP" or top_pd != "EC50_FAV":
+        fails.append("largest drug and pharmacodynamic coefficients")
+        print("  FAIL  %-46s largest drug %s, largest PD %s"
+              % ("largest drug and pharmacodynamic coefficients", top, top_pd))
+    else:
+        print("  ok    %-46s %s and %s"
+              % ("largest drug and pharmacodynamic coefficients", top, top_pd))
+    says("elimination rate of the active favipiravir metabolite at +%.2f "
+         "(adjusted *p* = %.2f)"
+         % (prcc[(oc, "k_elim_RTP")], padj[(oc, "k_elim_RTP")]),
+         "largest drug coefficient")
+    says("favipiravir half-maximal concentration at −%.2f (adjusted *p* = %.2f)"
          % (abs(prcc[(oc, "EC50_FAV")]), padj[(oc, "EC50_FAV")]),
-         "favipiravir EC50")
+         "largest PD coefficient")
+    says("viral drive on permeability (−%.2f) and the permeability drive on "
+         "renal injury (−%.2f)"
+         % (abs(prcc[(oc, "k_PV")]), abs(prcc[(oc, "k_KP")])),
+         "RRR drivers, permeability and renal")
+    # the three viral kinetic parameters and these two are the five largest
+    order = sorted((k[1] for k in prcc if k[0] == oc),
+                   key=lambda d: -abs(prcc[(oc, d)]))
+    if set(order[:5]) != {"p", "beta", "c", "k_PV", "k_KP"}:
+        fails.append("five largest RRR drivers")
+        print("  FAIL  %-46s %s" % ("five largest RRR drivers", order[:5]))
+    else:
+        print("  ok    %-46s %s" % ("five largest RRR drivers", ", ".join(order[:5])))
 
 # ------------------------------------------------------------- limitations
 print("\n== limitations ==")

@@ -8,14 +8,14 @@ substituting them cannot change the count that was measured. The script
 verifies that afterwards.
 
 Order, from the repository root:
-    python "manuscript/Biology Direct/_src/build_tables.py"
-    python "manuscript/Biology Direct/_src/build.py"
-    python "manuscript/Biology Direct/_src/finalise_counts.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/build_tables.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/build.py"
+    python "manuscript/Biomedicine & Pharmacotherapy/_src/finalise_counts.py"
 
-Biology Direct states no main-text word limit for research articles, so the
-figure reported on the title page is the main text only (Background through
-Conclusions), which is what a reader of that line would expect. The abstract
-limit is 350 words and IS enforced here.
+The journal states no main-text word limit, so the figure reported on the
+title page is the main text only (Introduction through Conclusions), which is
+what a reader of that line would expect. The abstract limit is 250 words and
+IS enforced here.
 """
 import io
 import os
@@ -27,11 +27,12 @@ import docx
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)
-ABSTRACT_LIMIT = 350
+ABSTRACT_LIMIT = 250
 
-# The main text, as BMC delimits it: the narrative sections only.
-MAIN_START = "Background"
-MAIN_END = "List of abbreviations"
+# The main text: the numbered narrative sections only. Pandoc keeps the section
+# number in the heading text, so the markers carry it.
+MAIN_START = "1. Introduction"
+MAIN_END = "Abbreviations"
 
 
 def count_docx(path):
@@ -44,7 +45,7 @@ def count_docx(path):
 
 
 def main_text_words(path):
-    """Words between the Background and List of abbreviations headings."""
+    """Words between the Introduction and Abbreviations headings."""
     d = docx.Document(path)
     inside, n = False, 0
     for p in d.paragraphs:
@@ -95,7 +96,7 @@ def main():
         "ABSTRACT_WORDS": str(n_abs),
     }
 
-    print("main text %d words (Biology Direct states no limit)" % main_n)
+    print("main text %d words (the journal states no limit)" % main_n)
     print("whole manuscript file %d words; title page %d" % (ms, tp))
     print("abstract %d words (limit %d, headroom %d)"
           % (n_abs, ABSTRACT_LIMIT, ABSTRACT_LIMIT - n_abs))
@@ -105,7 +106,7 @@ def main():
 
     changed = []
     for src in ("manuscript.md.in", "title_page.md.in", "cover_letter.md.in",
-                "readme.md.in", "supplementary.md.in"):
+                "readme.md.in", "supplementary.md.in", "highlights.md.in"):
         spath = os.path.join(HERE, src)
         if not os.path.exists(spath):
             continue

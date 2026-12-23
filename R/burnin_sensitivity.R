@@ -208,7 +208,7 @@ pb <- ggplot(effect, aes(onset, rrr, colour = what, shape = what)) +
        title = "(b) Achievable treatment effect") +
   theme_q
 
-png("outputs/burnin_sensitivity.png", width = 2200, height = 2400, res = 240)
+png("outputs/burnin_sensitivity.png", width = 2750, height = 3000, res = 300)
 grid.arrange(pa, pb, ncol = 1)
 invisible(dev.off())
 cat("\nWrote outputs/burnin_sensitivity.png\n")

@@ -258,12 +258,12 @@ Rscript R/plot_organ_heatmap.R              # Figure 4 (organ injury heatmap)
 Rscript R/burnin_sensitivity.R              # Figure 5 (incubation-period scan)
 Rscript R/duration_start_interaction.R      # Figure 6 (start day x course duration)
 Rscript R/plot_adaptive_heatmap.R           # Figure S2 (adaptive immunity heatmap)
-python "manuscript/Biology Direct/_src/build_tables.py"  # render the tables from outputs/
-python "manuscript/Biology Direct/_src/build.py"         # .docx + Figures/Figure_1..6, S1..S6
+python "manuscript/Biomedicine & Pharmacotherapy/_src/build_tables.py"  # render the tables from outputs/
+python "manuscript/Biomedicine & Pharmacotherapy/_src/build.py"         # .docx + Figures/Figure_1..6, S1..S6
 ```
 
 `R/assemble_figures.R` copies the six main figures alone into
-`manuscript/Biology Direct/Figures/`, for refreshing them without Python; it
+`manuscript/Biomedicine & Pharmacotherapy/Figures/`, for refreshing them without Python; it
 does not handle the supplementary figures. Keep its `fig_map` in step with
 `FIGURES` in `_src/build.py`.
 

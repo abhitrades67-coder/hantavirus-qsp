@@ -12,13 +12,12 @@
 #'
 #' After it finishes, build the documents:
 #'
-#'     python "manuscript/Biology Direct/_src/build_tables.py"
-#'     python "manuscript/Biology Direct/_src/build.py"
-#'     python "manuscript/Biology Direct/_src/check_numbers.py"
-#'     python "manuscript/Biology Direct/_src/finalise_counts.py"
-#'     python "manuscript/Biology Direct/_src/check_package.py"
-#'     python "manuscript/Biology Direct/_src/check_provenance.py"
-#'     python "manuscript/Biology Direct/_src/check_documents.py"
+#'     python "manuscript/Biomedicine & Pharmacotherapy/_src/build_tables.py"
+#'     python "manuscript/Biomedicine & Pharmacotherapy/_src/build.py"
+#'     python "manuscript/Biomedicine & Pharmacotherapy/_src/finalise_counts.py"
+#'     python "manuscript/Biomedicine & Pharmacotherapy/_src/check_numbers.py"
+#'     python "manuscript/Biomedicine & Pharmacotherapy/_src/check_provenance.py"
+#'     python "manuscript/Biomedicine & Pharmacotherapy/_src/check_documents.py"
 #'
 #' The order matters: build_tables.py writes the table bodies that build.py
 #' inserts, so running build.py first ships the previous run's tables.

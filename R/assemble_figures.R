@@ -15,17 +15,16 @@
 #' This script covers the MAIN-TEXT figures only. The complete submission
 #' package, these six plus the six supplementary figures and the .docx
 #' conversions, is assembled by
-#'   python "manuscript/Biology Direct/_src/build.py"
+#'   python "manuscript/Biomedicine & Pharmacotherapy/_src/build.py"
 #' which is the canonical step and carries the full figure mapping. Use this
 #' script when only the main figures need refreshing, or when Python is
 #' unavailable.
 #'
 #' Run from the project root.
 
-# Submission Figures/ folder (current target journal: Biology Direct).
-# Change `dest_dir` if the manuscript is retargeted to a different journal
-# folder, and keep it in step with FIGURES in _src/build.py.
-dest_dir <- file.path("manuscript", "Biology Direct", "Figures")
+# The Figures/ folder of the submission package. Keep `dest_dir` and `fig_map`
+# in step with PKG and FIGURES in _src/build.py.
+dest_dir <- file.path("manuscript", "Biomedicine & Pharmacotherapy", "Figures")
 
 # outputs/ source  ->  submission file name
 fig_map <- rbind(
